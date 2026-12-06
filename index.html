@@ -1,0 +1,2592 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RP ДЕРЕВНЯ / BY Летов — GoreBox 27</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <style>
+    :root {
+      --bg: #121210;
+      --card: #191916;
+      --inset: #121210;
+      --elevated: #23231f;
+      --deep: #0b0b09;
+      --text: #eae5da;
+      --text-soft: #aba69a;
+      --text-faint: #78746a;
+      --border: #38362f;
+      --border-strong: #524f46;
+      --shadow: #050504;
+      --red: #d44338;
+      --red-hover: #e25146;
+      --green: #52cc78;
+      --display: "Oswald", Impact, sans-serif;
+      --sans: "Golos Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--text);
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(234, 229, 218, 0.065) 1px, transparent 0);
+      background-size: 20px 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: #ea6c62;
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+
+    code, pre {
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .wrap {
+      width: min(1080px, 92%);
+      margin: 0 auto;
+    }
+
+    .warn-bar {
+      background: #2b2310;
+      border-bottom: 2px solid #59481d;
+      color: #ecd389;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 8px 16px;
+      text-align: center;
+    }
+
+    /* ========= ВЕРХНЯЯ ПАНЕЛЬ ========= */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: #161613;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .topbar-inner {
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .brand:hover {
+      text-decoration: none;
+    }
+    .brand-main {
+      font-family: var(--display);
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .brand-stamp {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: var(--red);
+      color: #ffffff;
+      padding: 2px 6px;
+      border: 1.5px solid var(--shadow);
+      transform: rotate(-2deg);
+    }
+
+    .nav-menu {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .nav-menu a {
+      color: var(--text-soft);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 6px 10px;
+      border: 1.5px solid transparent;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .nav-menu a:hover {
+      background: var(--elevated);
+      border-color: var(--border-strong);
+      color: var(--text);
+      text-decoration: none;
+    }
+    .nav-menu a.admin-link {
+      color: #ea6c62;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--deep);
+      color: var(--text);
+      border: 2px solid var(--border-strong);
+      padding: 5px 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .status-chip:hover {
+      border-color: var(--text-soft);
+      background: #171714;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot-on { background: var(--green); }
+    .dot-off { background: #ef5350; }
+    .dot-wait { background: #e8be4a; }
+
+    .user-email {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-soft);
+      max-width: 145px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .burger {
+      display: none;
+      background: var(--elevated);
+      border: 2px solid var(--border-strong);
+      color: var(--text);
+      padding: 4px 9px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ========= КНОПКИ И ПОЛЯ ========= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 15px;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--elevated);
+      color: var(--text);
+      border: 2px solid var(--border-strong);
+      box-shadow: 3px 3px 0 var(--shadow);
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s, border-color 0.12s;
+      text-decoration: none;
+    }
+    .btn:hover {
+      background: #2e2d27;
+      border-color: #7c7769;
+      text-decoration: none;
+    }
+    .btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--shadow);
+    }
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .btn-primary {
+      background: var(--red);
+      border-color: #8f261e;
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background: var(--red-hover);
+      border-color: #f08a82;
+      color: #ffffff;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      color: var(--text-soft);
+    }
+    .btn-ghost:hover {
+      background: var(--elevated);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .btn-ghost:active {
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn-ok {
+      background: #172b1e;
+      border-color: #2f5e3e;
+      color: #7ee29a;
+    }
+    .btn-ok:hover {
+      background: #1f3928;
+      border-color: #46875b;
+    }
+
+    .btn-danger {
+      background: #2d1817;
+      border-color: #6b2e2a;
+      color: #f29892;
+    }
+    .btn-danger:hover {
+      background: #3b201e;
+      border-color: #8f3d38;
+    }
+
+    .btn-sm {
+      padding: 5px 11px;
+      font-size: 12px;
+      box-shadow: 2px 2px 0 var(--shadow);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-soft);
+    }
+
+    .input,
+    select.input,
+    textarea.input {
+      width: 100%;
+      background: var(--deep);
+      border: 2px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      font-family: var(--sans);
+      font-size: 13px;
+      transition: border-color 0.12s, box-shadow 0.12s;
+    }
+    .input:focus,
+    select.input:focus,
+    textarea.input:focus {
+      outline: none;
+      border-color: var(--red);
+      box-shadow: 3px 3px 0 var(--red);
+    }
+    select.input option {
+      background: var(--card);
+      color: var(--text);
+    }
+
+    /* ========= ШАПКА + МОНИТОРИНГ СЕРВЕРА ========= */
+    .overview {
+      padding: 36px 0 34px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.92fr;
+      gap: 32px;
+      align-items: center;
+    }
+
+    .issue-line {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+
+    .overview h1 {
+      font-family: var(--display);
+      font-size: clamp(38px, 5.4vw, 58px);
+      font-weight: 700;
+      text-transform: uppercase;
+      line-height: 1.02;
+      letter-spacing: 0.01em;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+
+    .overview h1 .slash-author {
+      color: var(--red);
+    }
+
+    .overview-desc {
+      color: var(--text-soft);
+      font-size: 15px;
+      max-width: 500px;
+      margin-bottom: 20px;
+    }
+
+    .overview-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .tech-strip {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tech-pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--card);
+      color: var(--text-soft);
+      border: 1.5px solid var(--border);
+      padding: 3px 8px;
+    }
+
+    .server-panel {
+      background: var(--deep);
+      color: var(--text);
+      border: 2px solid var(--border-strong);
+      box-shadow: 6px 6px 0 var(--red);
+      padding: 18px 20px;
+    }
+
+    .server-panel-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 11px;
+      margin-bottom: 13px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .status-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .refresh-inv {
+      background: transparent;
+      color: var(--text-soft);
+      border: 1.5px solid var(--border-strong);
+      padding: 3px 9px;
+      font-family: var(--mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .refresh-inv:hover {
+      background: var(--text);
+      color: var(--deep);
+      border-color: var(--text);
+    }
+
+    .srv-title {
+      font-family: var(--display);
+      font-size: 22px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      color: #ffffff;
+    }
+
+    .srv-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .meta-k {
+      display: block;
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      margin-bottom: 2px;
+    }
+    .meta-v {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .bar-track {
+      height: 10px;
+      background: #1d1d19;
+      border: 1px solid #45433a;
+      padding: 2px;
+      margin-bottom: 10px;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: repeating-linear-gradient(90deg, var(--green) 0, var(--green) 8px, var(--deep) 8px, var(--deep) 10px);
+      transition: width 0.35s ease;
+    }
+
+    .server-panel-foot {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-faint);
+    }
+
+    /* ========= СЕКЦИИ ========= */
+    .section {
+      padding: 34px 0;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .sec-kicker {
+      display: block;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--red);
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .sec-head h2 {
+      font-family: var(--display);
+      font-size: 28px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      line-height: 1.05;
+    }
+
+    .sec-note {
+      font-size: 12px;
+      color: var(--text-faint);
+    }
+
+    .zine-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      box-shadow: 5px 5px 0 var(--shadow);
+      padding: 18px 20px;
+    }
+
+    .zine-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .zine-card-head h3 {
+      font-family: var(--display);
+      font-size: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .feed-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .news-item {
+      padding: 12px 0;
+      border-top: 1px dashed var(--border);
+    }
+    .news-item:first-child {
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .news-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-faint);
+      margin-bottom: 5px;
+    }
+
+    .tag-stamp {
+      background: var(--elevated);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      padding: 1px 6px;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 10px;
+    }
+
+    .news-item h4 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .news-item p {
+      font-size: 13px;
+      color: var(--text-soft);
+    }
+
+    .gb-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .gb-row-inline {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .gb-list {
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .gb-entry {
+      background: var(--inset);
+      border: 1.5px solid var(--border);
+      padding: 10px 12px;
+      margin-bottom: 9px;
+    }
+    .gb-entry:last-child {
+      margin-bottom: 0;
+    }
+
+    .gb-entry-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 5px;
+      margin-bottom: 6px;
+      border-bottom: 1px dashed var(--border);
+      font-size: 12px;
+    }
+
+    .gb-num {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--red);
+      margin-right: 6px;
+    }
+
+    .gb-author {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .gb-date {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-faint);
+    }
+
+    .gb-text {
+      font-size: 13px;
+      color: var(--text-soft);
+      word-break: break-word;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      background: var(--card);
+      border: 2px solid var(--border-strong);
+      color: var(--text-soft);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 6px 11px;
+      cursor: pointer;
+    }
+    .tab-btn:hover {
+      background: var(--elevated);
+      color: var(--text);
+    }
+    .tab-btn.active {
+      background: var(--text);
+      border-color: var(--text);
+      color: var(--deep);
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      border: 2px solid var(--border);
+      box-shadow: 5px 5px 0 var(--shadow);
+      background: var(--card);
+    }
+
+    .roles-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .roles-table th {
+      text-align: left;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-soft);
+      background: var(--deep);
+      border-bottom: 2px solid var(--border);
+      padding: 11px 14px;
+    }
+
+    .roles-table td {
+      padding: 12px 14px;
+      border-bottom: 1.5px solid #292823;
+      vertical-align: top;
+    }
+
+    .roles-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .roles-table tbody tr:hover td {
+      background: #20201c;
+    }
+
+    .role-id {
+      display: block;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-faint);
+      margin-top: 2px;
+    }
+
+    .price-cell {
+      font-family: var(--mono);
+      font-weight: 700;
+      white-space: nowrap;
+      color: var(--green);
+    }
+
+    .loadout-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .item-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      background: var(--deep);
+      color: var(--text-soft);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+    }
+
+    .rules-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-top: 2px solid var(--border);
+      border-left: 2px solid var(--border);
+      background: var(--card);
+      box-shadow: 5px 5px 0 var(--shadow);
+      list-style: none;
+    }
+
+    .rules-grid li {
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      gap: 10px;
+      padding: 16px 18px;
+      border-right: 2px solid var(--border);
+      border-bottom: 2px solid var(--border);
+    }
+
+    .rule-idx {
+      font-family: var(--display);
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--red);
+    }
+
+    .rules-grid strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 3px;
+    }
+
+    .rules-grid p {
+      font-size: 13px;
+      color: var(--text-soft);
+    }
+
+    .apps-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .guest-prompt {
+      background: var(--card);
+      border: 2px solid var(--border);
+      box-shadow: 5px 5px 0 var(--shadow);
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      color: var(--text-soft);
+    }
+
+    .app-card {
+      padding: 12px 0;
+      border-top: 1px dashed var(--border);
+    }
+    .app-card:first-child {
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .app-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .st {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border: 1.5px solid transparent;
+    }
+    .st-pending { background: #2c2411; border-color: #6b5622; color: #f0cc75; }
+    .st-approved { background: #15291c; border-color: #2f613f; color: #7ee29a; }
+    .st-rejected { background: #2d1716; border-color: #6e2d29; color: #f29892; }
+
+    .admin-box {
+      background: var(--card);
+      border: 2px solid var(--border-strong);
+      box-shadow: 6px 6px 0 var(--red);
+      padding: 20px;
+    }
+
+    .admin-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .admin-subform {
+      padding: 14px;
+      background: var(--inset);
+      border: 2px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .code-out {
+      background: var(--deep);
+      color: #d6d2c7;
+      border: 2px solid var(--border);
+      padding: 12px 14px;
+      overflow-x: auto;
+      line-height: 1.55;
+      margin-top: 10px;
+    }
+
+    .check-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .admin-row-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+      align-items: center;
+    }
+
+    .footer {
+      padding: 22px 0 32px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-faint);
+    }
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(5, 5, 4, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal {
+      width: min(440px, 100%);
+      background: var(--card);
+      border: 2px solid var(--border-strong);
+      box-shadow: 7px 7px 0 var(--shadow);
+    }
+
+    .modal-head {
+      background: var(--deep);
+      color: var(--text);
+      border-bottom: 2px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-head h3 {
+      font-family: var(--display);
+      font-size: 18px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .close-x {
+      background: var(--red);
+      border: 1.5px solid var(--shadow);
+      color: #ffffff;
+      width: 26px;
+      height: 26px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .modal-body {
+      padding: 18px;
+    }
+
+    .kv-list {
+      border: 2px solid var(--border);
+      background: var(--deep);
+      margin-bottom: 14px;
+    }
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-bottom: 1px dashed var(--border);
+      font-size: 13px;
+    }
+    .kv-row:last-child {
+      border-bottom: none;
+    }
+    .kv-row span {
+      color: var(--text-soft);
+    }
+
+    .err-text {
+      font-size: 12px;
+      font-weight: 600;
+      color: #f29892;
+      min-height: 16px;
+    }
+
+    .toast-wrap {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: var(--deep);
+      color: var(--text);
+      border: 2px solid var(--border-strong);
+      border-left: 5px solid var(--red);
+      box-shadow: 4px 4px 0 var(--shadow);
+      padding: 10px 15px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    @media (max-width: 840px) {
+      .overview-grid,
+      .feed-grid,
+      .apps-grid,
+      .rules-grid,
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .burger {
+        display: inline-block;
+      }
+
+      .nav-menu {
+        display: none;
+        position: absolute;
+        top: 58px;
+        left: 0;
+        right: 0;
+        background: #161613;
+        border-bottom: 2px solid var(--border);
+        flex-direction: column;
+        align-items: stretch;
+        padding: 10px 4%;
+        gap: 4px;
+      }
+      .nav-menu.open {
+        display: flex;
+      }
+      .user-email {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="file-warn-bar" class="warn-bar hidden">
+    Файл открыт с диска (<code>file://</code>). Регистрация и вход Firebase работают после загрузки <code>index.html</code> на GitHub Pages (по <code>https://</code>).
+  </div>
+
+  <!-- НАВИГАЦИЯ -->
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div style="display:flex; align-items:center; gap:20px;">
+        <a href="#top" class="brand">
+          <span class="brand-main">RP ДЕРЕВНЯ</span>
+          <span class="brand-stamp">BY ЛЕТОВ</span>
+        </a>
+
+        <nav id="nav-menu" class="nav-menu">
+          <a href="#feed">Лента и гостевая</a>
+          <a href="#roles">Роли</a>
+          <a href="#rules">Правила</a>
+          <a href="#applications">Заявки</a>
+          <a href="#sec-admin" id="nav-admin-link" class="admin-link hidden">Админка</a>
+        </nav>
+      </div>
+
+      <div class="top-right">
+        <button type="button" id="nav-status-btn" class="status-chip" title="Как подключиться">
+          <span id="nav-dot" class="dot dot-wait"></span>
+          <span id="nav-online-text">...</span>
+        </button>
+
+        <button type="button" id="nav-auth-btn" class="btn btn-sm">Войти</button>
+
+        <div id="nav-user-wrap" class="hidden" style="display:flex; align-items:center; gap:8px;">
+          <span id="nav-user-email" class="user-email"></span>
+          <button type="button" id="nav-logout-btn" class="btn btn-ghost btn-sm">Выйти</button>
+        </div>
+
+        <button type="button" id="burger-btn" class="burger" aria-label="Меню">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ПОСТЕР-ШАПКА + ЧЁРНЫЙ ТЕЛЕТАЙП СТАТУСА -->
+    <section class="overview">
+      <div class="wrap overview-grid">
+        <div>
+          <div class="issue-line">GOREBOX 27 • DEDICATED RP SERVER • FISHNET</div>
+          <h1>RP ДЕРЕВНЯ <span class="slash-author">/ BY ЛЕТОВ</span></h1>
+          <p class="overview-desc">
+            Ролевой сервер в GoreBox 27. Голосовой чат Vivox, экономика в LD, открытые роли, правила и заявки на одном сайте.
+          </p>
+          <div class="overview-actions">
+            <button type="button" id="btn-connect-main" class="btn btn-primary">Подключиться к серверу</button>
+            <a href="#applications" class="btn">Подать заявку</a>
+          </div>
+          <div class="tech-strip">
+            <span class="tech-pill">UDP ПОРТ <span id="hdr-port">7777</span></span>
+            <span class="tech-pill">VIVOX VOICE</span>
+            <span class="tech-pill">ВАЛЮТА: LD</span>
+          </div>
+        </div>
+
+        <div class="server-panel">
+          <div class="server-panel-top">
+            <span class="status-label">
+              <span id="srv-dot" class="dot dot-wait"></span>
+              <span id="srv-status-text">ПРОВЕРКА...</span>
+            </span>
+            <button type="button" id="btn-refresh" class="refresh-inv">ОБНОВИТЬ</button>
+          </div>
+
+          <div class="srv-title" id="srv-name">RP В ДЕРЕВНЕ / BY ЛЕТОВ</div>
+
+          <div class="srv-meta-grid">
+            <div>
+              <span class="meta-k">Игроки</span>
+              <span id="srv-players" class="meta-v">0 / 16</span>
+            </div>
+            <div>
+              <span class="meta-k">Карта</span>
+              <span id="srv-map" class="meta-v">home to village</span>
+            </div>
+          </div>
+
+          <div class="bar-track">
+            <div id="srv-bar" class="bar-fill"></div>
+          </div>
+
+          <div class="server-panel-foot">
+            <span id="srv-source">Источник: загрузка...</span>
+            <span id="srv-api-count"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- НОВОСТИ И ГОСТЕВАЯ КНИГА -->
+    <section id="feed" class="section">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <span class="sec-kicker">01 / Лента деревни</span>
+            <h2>Новости и гостевая книга</h2>
+          </div>
+        </div>
+
+        <div class="feed-grid">
+          <div class="zine-card">
+            <div class="zine-card-head">
+              <h3>Новости</h3>
+              <span class="sec-note">Обновления сервера</span>
+            </div>
+            <div id="news-list"></div>
+          </div>
+
+          <div class="zine-card">
+            <div class="zine-card-head">
+              <h3>Гостевая книга</h3>
+              <span class="sec-note">Открыта для всех</span>
+            </div>
+
+            <form id="gb-form" class="gb-form">
+              <div class="gb-row-inline">
+                <input type="text" id="gb-nick" class="input" placeholder="Ваш ник" required maxlength="30" style="max-width: 210px;">
+                <button type="submit" class="btn btn-primary btn-sm">Написать</button>
+              </div>
+              <textarea id="gb-text" class="input" rows="2" placeholder="Сообщение в гостевую..." required maxlength="400"></textarea>
+            </form>
+
+            <div id="gb-list" class="gb-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- РОЛИ -->
+    <section id="roles" class="section">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <span class="sec-kicker">02 / Каталог профессий</span>
+            <h2>Роли (roles.gbroles)</h2>
+          </div>
+          <div id="role-filters" class="tabs">
+            <button type="button" class="tab-btn active" data-rf="all">Все</button>
+            <button type="button" class="tab-btn" data-rf="Жители">Жители</button>
+            <button type="button" class="tab-btn" data-rf="Власть">Власть</button>
+            <button type="button" class="tab-btn" data-rf="Криминал">Криминал</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="roles-table">
+            <thead>
+              <tr>
+                <th>Роль</th>
+                <th>Группа</th>
+                <th>Цена (LD)</th>
+                <th>Снаряжение</th>
+                <th>Описание</th>
+              </tr>
+            </thead>
+            <tbody id="roles-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ПРАВИЛА -->
+    <section id="rules" class="section">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <span class="sec-kicker">03 / Свод правил</span>
+            <h2>Правила RP</h2>
+          </div>
+          <span class="sec-note">Обязательны для всех игроков сервера</span>
+        </div>
+
+        <ol class="rules-grid">
+          <li>
+            <span class="rule-idx">01</span>
+            <div>
+              <strong>RDM и VDM</strong>
+              <p>Не убивайте игроков и не давите транспортом без понятной RP-причины.</p>
+            </div>
+          </li>
+          <li>
+            <span class="rule-idx">02</span>
+            <div>
+              <strong>NLR (Новая жизнь)</strong>
+              <p>После смерти персонаж забывает обстоятельства гибели и не возвращается на место смерти 10 минут.</p>
+            </div>
+          </li>
+          <li>
+            <span class="rule-idx">03</span>
+            <div>
+              <strong>FearRP</strong>
+              <p>Если на вас направлено оружие — отыгрывайте страх за жизнь и не бросайтесь с кулаками.</p>
+            </div>
+          </li>
+          <li>
+            <span class="rule-idx">04</span>
+            <div>
+              <strong>MetaGaming и PowerGaming</strong>
+              <p>Не переносите информацию из Discord в игру и не отыгрывайте нереалистичные действия.</p>
+            </div>
+          </li>
+          <li>
+            <span class="rule-idx">05</span>
+            <div>
+              <strong>Голосовой чат (Vivox)</strong>
+              <p>Без саундпадов, криков в микрофон, спама и оскорблений вне RP.</p>
+            </div>
+          </li>
+          <li>
+            <span class="rule-idx">06</span>
+            <div>
+              <strong>Отыгрыш роли</strong>
+              <p>Придерживайтесь своей выбранной профессии и её обязанностей.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ЗАЯВКИ -->
+    <section id="applications" class="section">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <span class="sec-kicker">04 / Подача анкет</span>
+            <h2>Заявки</h2>
+          </div>
+          <span class="sec-note">Получение роли, Whitelist, жалоба или апелляция</span>
+        </div>
+
+        <div id="apps-guest-msg" class="guest-prompt">
+          <span>Войдите в аккаунт или зарегистрируйтесь, чтобы отправить заявку и видеть её статус.</span>
+          <button type="button" id="btn-open-auth-apps" class="btn btn-primary btn-sm">Войти / Регистрация</button>
+        </div>
+
+        <div id="apps-user-area" class="apps-grid hidden">
+          <form id="app-form" class="zine-card form-stack">
+            <div class="zine-card-head" style="margin-bottom:2px;">
+              <h3>Новая заявка</h3>
+            </div>
+
+            <div class="form-grid">
+              <label class="field">
+                Тип заявки
+                <select id="app-type" class="input">
+                  <option value="Заявка на роль">Заявка на роль</option>
+                  <option value="Whitelist">Whitelist</option>
+                  <option value="Жалоба">Жалоба</option>
+                  <option value="Апелляция бана">Апелляция бана</option>
+                </select>
+              </label>
+
+              <label class="field">
+                Роль
+                <select id="app-role" class="input">
+                  <option value="Не указано">Не указано</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="form-grid">
+              <label class="field">
+                Ник в GoreBox
+                <input type="text" id="app-nick" class="input" required maxlength="40" placeholder="Ваш игровой ник">
+              </label>
+
+              <label class="field">
+                Контакт (Discord / Telegram / Steam)
+                <input type="text" id="app-contact" class="input" required maxlength="60" placeholder="@username">
+              </label>
+            </div>
+
+            <label class="field">
+              Подробности
+              <textarea id="app-text" class="input" rows="4" required maxlength="1200" placeholder="Опишите персонажа, опыт или суть обращения..."></textarea>
+            </label>
+
+            <div>
+              <button type="submit" class="btn btn-primary">Отправить заявку</button>
+            </div>
+          </form>
+
+          <div class="zine-card">
+            <div class="zine-card-head">
+              <h3>Мои заявки</h3>
+            </div>
+            <div id="my-apps-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- АДМИНКА (ТОЛЬКО ДЛЯ АДМИНОВ) -->
+    <section id="sec-admin" class="section hidden">
+      <div class="wrap">
+        <div class="admin-box">
+          <div class="admin-top">
+            <div>
+              <span class="sec-kicker">05 / Панель управления</span>
+              <h2 style="font-family:var(--display); font-size:26px; text-transform:uppercase;">Админка</h2>
+            </div>
+            <div class="tabs">
+              <button type="button" class="tab-btn active" data-atab="server">Сервер</button>
+              <button type="button" class="tab-btn" data-atab="apps">Заявки</button>
+              <button type="button" class="tab-btn" data-atab="roles">Роли и .gbroles</button>
+              <button type="button" class="tab-btn" data-atab="news">Новости</button>
+              <button type="button" class="tab-btn" data-atab="configs">Конфиги / .bat</button>
+            </div>
+          </div>
+
+          <!-- Вкладка: Сервер -->
+          <div id="atab-server" class="apane">
+            <form id="adm-srv-form" class="form-stack">
+              <div class="form-grid">
+                <label class="field">
+                  Название (GB27_NAME)
+                  <input id="cfg-name" class="input" required>
+                </label>
+                <label class="field">
+                  Фраза поиска в API списка серверов
+                  <input id="cfg-search" class="input" required>
+                </label>
+                <label class="field">
+                  Карта (GB27_MAP)
+                  <input id="cfg-map" class="input" required>
+                </label>
+                <label class="field">
+                  Макс. игроков (GB27_MAXPLAYERS)
+                  <input id="cfg-max" type="number" class="input" required>
+                </label>
+                <label class="field">
+                  Порт UDP (GB27_PORT)
+                  <input id="cfg-port" type="number" class="input" required>
+                </label>
+                <label class="field">
+                  Пароль (если есть)
+                  <input id="cfg-pass" class="input">
+                </label>
+                <label class="field">
+                  Deep-Link (ServerLink)
+                  <input id="cfg-link" class="input" placeholder="https://gb27-link.gb27.workers.dev/...">
+                </label>
+                <label class="field">
+                  URL API списка серверов
+                  <input id="cfg-api" class="input" required>
+                </label>
+                <label class="field">
+                  Резервный статус (если мост выкл.)
+                  <select id="cfg-online" class="input">
+                    <option value="true">Онлайн</option>
+                    <option value="false">Офлайн</option>
+                  </select>
+                </label>
+                <label class="field">
+                  Резервный онлайн (игроков)
+                  <input id="cfg-players" type="number" class="input">
+                </label>
+              </div>
+
+              <label class="check-row">
+                <input type="checkbox" id="cfg-wl">
+                Whitelist (вход по заявке)
+              </label>
+
+              <div>
+                <button type="submit" class="btn btn-primary">Сохранить настройки</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Вкладка: Заявки -->
+          <div id="atab-apps" class="apane hidden">
+            <div id="adm-apps-list"></div>
+          </div>
+
+          <!-- Вкладка: Роли -->
+          <div id="atab-roles" class="apane hidden">
+            <div class="toolbar">
+              <label class="btn btn-sm">
+                Импорт roles.gbroles
+                <input type="file" id="imp-gbroles" accept=".json,.gbroles" style="display:none;">
+              </label>
+              <button type="button" id="btn-exp-gbroles" class="btn btn-sm">Скачать roles.gbroles</button>
+              <button type="button" id="btn-seed-roles" class="btn btn-ok btn-sm">Загрузить базовые роли в базу</button>
+              <button type="button" id="btn-clear-roles" class="btn btn-danger btn-sm">Удалить все роли</button>
+            </div>
+
+            <form id="adm-role-form" class="form-stack admin-subform">
+              <div style="font-weight:700; font-size:13px; text-transform:uppercase;">Добавить роль</div>
+              <div class="form-grid">
+                <label class="field">ID (латиница)<input id="r-id" class="input" placeholder="hunter" required></label>
+                <label class="field">Название<input id="r-name" class="input" placeholder="Охотник" required></label>
+                <label class="field">
+                  Группа
+                  <select id="r-cat" class="input">
+                    <option value="Жители">Жители</option>
+                    <option value="Власть">Власть</option>
+                    <option value="Криминал">Криминал</option>
+                  </select>
+                </label>
+                <label class="field">Цена (LD)<input id="r-price" type="number" value="0" class="input"></label>
+                <label class="field">Описание<input id="r-desc" class="input" required></label>
+                <label class="field">Снаряжение (через запятую)<input id="r-loadout" class="input" placeholder="Ружьё, Нож, Фонарик"></label>
+              </div>
+              <div>
+                <button type="submit" class="btn btn-primary btn-sm">Добавить</button>
+              </div>
+            </form>
+
+            <div id="adm-roles-list"></div>
+          </div>
+
+          <!-- Вкладка: Новости -->
+          <div id="atab-news" class="apane hidden">
+            <form id="adm-news-form" class="form-stack admin-subform">
+              <div style="font-weight:700; font-size:13px; text-transform:uppercase;">Добавить новость</div>
+              <div class="form-grid">
+                <label class="field">Заголовок<input id="n-title" class="input" required></label>
+                <label class="field">
+                  Раздел
+                  <select id="n-tag" class="input">
+                    <option value="Новости">Новости</option>
+                    <option value="Обновление">Обновление</option>
+                    <option value="Ивент">Ивент</option>
+                  </select>
+                </label>
+              </div>
+              <label class="field">Текст<textarea id="n-body" class="input" rows="3" required></textarea></label>
+              <div>
+                <button type="submit" class="btn btn-primary btn-sm">Опубликовать</button>
+              </div>
+            </form>
+
+            <div id="adm-news-list"></div>
+          </div>
+
+          <!-- Вкладка: Конфиги -->
+          <div id="atab-configs" class="apane hidden">
+            <p class="sec-note" style="margin-bottom:12px;">
+              Папка конфигов GB27: <code>%APPDATA%\..\LocalLow\F2Games\GB27\servers\</code>
+            </p>
+            <div class="toolbar">
+              <button type="button" id="btn-dl-gbserver" class="btn btn-primary btn-sm">Скачать rp-derevnya.gbserver</button>
+              <button type="button" id="btn-dl-gbroles2" class="btn btn-sm">Скачать roles.gbroles</button>
+              <button type="button" id="btn-copy-bat" class="btn btn-sm">Копировать start-server.bat</button>
+            </div>
+            <pre id="bat-out" class="code-out"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span>RP ДЕРЕВНЯ / BY ЛЕТОВ</span>
+      <span>GOREBOX 27 • НЕ СВЯЗАНО С F2GAMES</span>
+    </div>
+  </footer>
+
+  <!-- МОДАЛКА АВТОРИЗАЦИИ -->
+  <div id="modal-auth" class="modal-bg hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Аккаунт</h3>
+        <button type="button" class="close-x" data-close="modal-auth">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="tabs" style="margin-bottom:14px;">
+          <button type="button" id="auth-tab-login" class="tab-btn active">Вход</button>
+          <button type="button" id="auth-tab-reg" class="tab-btn">Регистрация</button>
+        </div>
+
+        <form id="auth-form" class="form-stack">
+          <label class="field">
+            E-mail
+            <input type="email" id="login-email" class="input" placeholder="mail@example.com" required>
+          </label>
+          <label class="field">
+            Пароль (от 6 символов)
+            <input type="password" id="login-pass" class="input" placeholder="••••••" minlength="6" required>
+          </label>
+          <div id="auth-msg" class="err-text"></div>
+          <button type="submit" id="auth-submit-btn" class="btn btn-primary">Войти</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА ПОДКЛЮЧЕНИЯ -->
+  <div id="modal-connect" class="modal-bg hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Подключение</h3>
+        <button type="button" class="close-x" data-close="modal-connect">×</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13px; color:var(--text-soft); margin-bottom:12px;">
+          Откройте <strong>GoreBox (GB27)</strong> → Multiplayer → Server List и найдите сервер по названию:
+        </p>
+
+        <div class="kv-list">
+          <div class="kv-row">
+            <span>Название</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <strong id="c-name">RP В ДЕРЕВНЕ / BY ЛЕТОВ</strong>
+              <button type="button" id="btn-copy-srvname" class="btn btn-sm">Копировать</button>
+            </div>
+          </div>
+          <div class="kv-row">
+            <span>Порт</span>
+            <strong id="c-port" style="font-family:var(--mono);">7777 (UDP / FishNet)</strong>
+          </div>
+          <div class="kv-row">
+            <span>Доступ</span>
+            <strong id="c-pass">Свободный вход</strong>
+          </div>
+        </div>
+
+        <div id="c-link-row" class="hidden" style="margin-bottom:12px;">
+          <a id="c-link-a" href="#" target="_blank" rel="noopener" class="btn btn-primary" style="width:100%;">
+            Открыть ссылку ServerLink
+          </a>
+        </div>
+
+        <div style="text-align:right;">
+          <button type="button" class="btn btn-sm" data-close="modal-connect">Закрыть</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-wrap" class="toast-wrap"></div>
+
+  <script>
+    // =========================================================================
+    // === НАСТРОЙКИ FIREBASE ===
+    // =========================================================================
+    var FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDRXdOVCIt4Da6-iWAngjTlVB4yMACp304",
+      authDomain: "fittan99.firebaseapp.com",
+      projectId: "fittan99",
+      storageBucket: "fittan99.firebasestorage.app",
+      messagingSenderId: "73555729491",
+      appId: "1:73555729491:web:7e3f431a6837b928cc3aa6",
+      measurementId: "G-LDGRML9M4F"
+    };
+
+    var ADMIN_EMAILS = [
+      "admin@example.com"
+    ];
+
+    var serverConfig = {
+      name: "RP В ДЕРЕВНЕ / BY ЛЕТОВ",
+      searchQuery: "RP В ДЕРЕВНЕ",
+      map: "home to village",
+      maxPlayers: 16,
+      port: 7777,
+      password: "",
+      whitelist: false,
+      deepLink: "",
+      apiEndpoint: "https://gb27-session-list.gb27.workers.dev/list",
+      manualOnline: false,
+      manualPlayers: 0
+    };
+
+    var STARTER_ROLES = [
+      { id: "villager", name: "Житель", category: "Жители", price: 0, description: "Обычный житель деревни.", loadout: ["Фонарик", "Рюкзак"] },
+      { id: "farmer", name: "Фермер", category: "Жители", price: 400, description: "Работает с хозяйством и транспортом.", loadout: ["Топор", "Аптечка", "Фонарик"] },
+      { id: "medic", name: "Медик", category: "Власть", price: 900, description: "Лечит игроков, нейтральная роль.", loadout: ["Аптечка", "Бинты", "Рация"] },
+      { id: "police", name: "Полицейский", category: "Власть", price: 2000, description: "Следит за порядком и соблюдением правил.", loadout: ["Пистолет", "Дубинка", "Рация", "Бронежилет"] },
+      { id: "mayor", name: "Мэр", category: "Власть", price: 4500, description: "Руководит деревней, собирает налоги и проводит события.", loadout: ["Рация", "Фонарик"] },
+      { id: "bandit", name: "Бандит", category: "Криминал", price: 1500, description: "Криминальная роль, действует по правилам RP.", loadout: ["Маска", "Нож", "Обрез"] }
+    ];
+
+    var rolesList = [];
+    var newsList = [];
+    var guestbookList = [];
+
+    var currentUser = null;
+    var siteOwnerUid = null;
+    var authMode = "login";
+    var activeRoleFilter = "all";
+    var auth = null;
+    var db = null;
+
+    function $(id) { return document.getElementById(id); }
+
+    function esc(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function sanitizeDocId(raw) {
+      var clean = String(raw || "").trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "");
+      return clean || ("role_" + Date.now());
+    }
+
+    function toast(text) {
+      var wrap = $("toast-wrap");
+      var el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = text;
+      wrap.appendChild(el);
+      setTimeout(function () { el.remove(); }, 3400);
+    }
+
+    function fmtDate(ts, fallback) {
+      if (!ts) return fallback || "Только что";
+      try {
+        var d = typeof ts.toDate === "function" ? ts.toDate() : new Date(ts);
+        return d.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+      } catch (e) {
+        return fallback || "Недавно";
+      }
+    }
+
+    function isAdmin() {
+      if (!currentUser) return false;
+      if (siteOwnerUid && currentUser.uid === siteOwnerUid) return true;
+      if (!currentUser.email) return false;
+      var email = currentUser.email.toLowerCase().trim();
+      for (var i = 0; i < ADMIN_EMAILS.length; i++) {
+        if (ADMIN_EMAILS[i].toLowerCase().trim() === email) return true;
+      }
+      return false;
+    }
+
+    function copyText(text, okMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          toast(okMsg);
+        }).catch(function () {
+          prompt("Скопируйте вручную:", text);
+        });
+      } else {
+        prompt("Скопируйте вручную:", text);
+      }
+    }
+
+    function downloadJson(filename, obj) {
+      var blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function formatAuthError(err) {
+      var code = (err && err.code) ? err.code : "";
+      switch (code) {
+        case "auth/operation-not-allowed":
+          return "В Firebase не включён Email/Password (Authentication -> Sign-in method -> Email/Password -> Enable).";
+        case "auth/email-already-in-use":
+          return "Этот email уже зарегистрирован. Переключитесь на вкладку «Вход».";
+        case "auth/invalid-email":
+          return "Некорректный E-mail.";
+        case "auth/weak-password":
+          return "Пароль должен быть не короче 6 символов.";
+        case "auth/invalid-credential":
+        case "auth/wrong-password":
+        case "auth/user-not-found":
+          return "Неверный E-mail или пароль.";
+        case "auth/operation-not-supported-in-this-environment":
+          return "Вход с локального файла (file://) заблокирован. Откройте сайт на GitHub Pages по https://";
+        case "auth/unauthorized-domain":
+          return "Домен не разрешён в Firebase (Authorized domains).";
+        case "auth/network-request-failed":
+          return "Нет связи с Firebase. Проверьте интернет или VPN.";
+        case "auth/too-many-requests":
+          return "Слишком много попыток. Подождите пару минут.";
+        default:
+          return "Ошибка (" + (code || "unknown") + "): " + (err && err.message ? err.message : err);
+      }
+    }
+
+    function openModal(id) { $(id).classList.remove("hidden"); }
+    function closeModal(id) { $(id).classList.add("hidden"); }
+
+    if (location.protocol === "file:") {
+      $("file-warn-bar").classList.remove("hidden");
+    }
+
+    if (typeof firebase !== "undefined") {
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        auth = firebase.auth();
+        db = firebase.firestore();
+      } catch (err) {
+        toast("Ошибка Firebase: " + err.message);
+      }
+    }
+
+    // ===================== МОНИТОРИНГ GB27 =====================
+    async function refreshStatus() {
+      var dot = $("srv-dot");
+      var navDot = $("nav-dot");
+      var stText = $("srv-status-text");
+      var srcEl = $("srv-source");
+      var apiCnt = $("srv-api-count");
+
+      dot.className = "dot dot-wait";
+      navDot.className = "dot dot-wait";
+      stText.textContent = "ПРОВЕРКА...";
+
+      var bridgeData = null;
+      if (db) {
+        try {
+          var stDoc = await db.collection("gb27_settings").doc("serverStatus").get();
+          if (stDoc.exists) bridgeData = stDoc.data();
+        } catch (e) {
+          console.error("Ошибка serverStatus:", e);
+        }
+      }
+
+      var live = null;
+
+      if (bridgeData && bridgeData.updatedAt) {
+        var ms = typeof bridgeData.updatedAt.toMillis === "function" ? bridgeData.updatedAt.toMillis() : Number(bridgeData.updatedAt);
+        if (Date.now() - ms < 5 * 60 * 1000) {
+          live = {
+            online: Boolean(bridgeData.online),
+            name: bridgeData.name || serverConfig.name,
+            map: bridgeData.map || serverConfig.map,
+            players: Number(bridgeData.players || 0),
+            maxPlayers: Number(bridgeData.maxPlayers || serverConfig.maxPlayers || 16),
+            source: "Firebase Bridge",
+            extra: bridgeData.ver ? ("v" + bridgeData.ver + (bridgeData.region ? " • " + bridgeData.region : "")) : ""
+          };
+        }
+      }
+
+      if (!live) {
+        var endpoint = serverConfig.apiEndpoint || "https://gb27-session-list.gb27.workers.dev/list";
+        try {
+          var res = await fetch(endpoint, { method: "GET", mode: "cors" });
+          if (res.ok) {
+            var raw = await res.json();
+            var list = Array.isArray(raw) ? raw : (Array.isArray(raw.sessions) ? raw.sessions : []);
+            var q = String(serverConfig.searchQuery || serverConfig.name || "").toLowerCase().trim();
+            var match = list.find(function (s) {
+              return q && String(s.name || "").toLowerCase().indexOf(q) !== -1;
+            });
+            if (match) {
+              var mapName = (match.mapFile && (!match.map || match.map === "CustomMap"))
+                ? String(match.mapFile).replace(/\.gbmap$/i, "")
+                : (match.map || serverConfig.map);
+              live = {
+                online: true,
+                name: match.name || serverConfig.name,
+                map: mapName,
+                players: Number(match.players || 0),
+                maxPlayers: Number(match.maxPlayers || serverConfig.maxPlayers || 16),
+                source: "GB27 API",
+                extra: "В лобби: " + list.length
+              };
+            }
+          }
+        } catch (err) {}
+      }
+
+      if (!live) {
+        live = {
+          online: Boolean(serverConfig.manualOnline),
+          name: serverConfig.name,
+          map: serverConfig.map,
+          players: Number(serverConfig.manualPlayers || 0),
+          maxPlayers: Number(serverConfig.maxPlayers || 16),
+          source: "Firebase",
+          extra: ""
+        };
+      }
+
+      var dotCls = "dot " + (live.online ? "dot-on" : "dot-off");
+      dot.className = dotCls;
+      navDot.className = dotCls;
+      stText.textContent = live.online ? "ОНЛАЙН" : "ОФЛАЙН";
+      $("nav-online-text").textContent = live.online ? (live.players + "/" + live.maxPlayers) : "офлайн";
+      $("srv-name").textContent = live.name;
+      $("srv-map").textContent = live.map;
+      $("srv-players").textContent = live.players + " / " + live.maxPlayers;
+      $("hdr-port").textContent = serverConfig.port || 7777;
+      srcEl.textContent = "Источник: " + live.source;
+      apiCnt.textContent = live.extra || "";
+
+      var pct = live.maxPlayers > 0 ? Math.min(100, Math.round((live.players / live.maxPlayers) * 100)) : 0;
+      $("srv-bar").style.width = pct + "%";
+
+      updateConnectPopup();
+      updateBatScript();
+    }
+
+    function updateConnectPopup() {
+      $("c-name").textContent = serverConfig.name;
+      $("c-port").textContent = (serverConfig.port || 7777) + " (UDP / FishNet)";
+      var pass = "Свободный вход";
+      if (serverConfig.whitelist) pass = "По заявке (Whitelist)";
+      else if (serverConfig.password) pass = serverConfig.password;
+      $("c-pass").textContent = pass;
+
+      if (serverConfig.deepLink) {
+        $("c-link-row").classList.remove("hidden");
+        $("c-link-a").href = serverConfig.deepLink;
+      } else {
+        $("c-link-row").classList.add("hidden");
+      }
+    }
+
+    // ===================== ОТРИСОВКА =====================
+    function renderRoles() {
+      var tbody = $("roles-tbody");
+      var sorted = rolesList.slice().sort(function (a, b) {
+        return Number(a.price || 0) - Number(b.price || 0);
+      });
+      var list = activeRoleFilter === "all"
+        ? sorted
+        : sorted.filter(function (r) { return r.category === activeRoleFilter; });
+
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text-faint);">Роли пока не добавлены.</td></tr>';
+      } else {
+        tbody.innerHTML = list.map(function (r) {
+          var price = Number(r.price) > 0 ? (Number(r.price) + " LD") : "Бесплатно";
+          var items = Array.isArray(r.loadout) && r.loadout.length
+            ? '<div class="loadout-wrap">' + r.loadout.map(function (x) { return '<span class="item-tag">' + esc(x) + "</span>"; }).join("") + "</div>"
+            : '<span style="color:var(--text-faint);">—</span>';
+          return (
+            "<tr>" +
+              "<td><strong>" + esc(r.name) + '</strong><span class="role-id">' + esc(r.id) + "</span></td>" +
+              '<td style="white-space:nowrap; color:var(--text-soft);">' + esc(r.category || "Жители") + "</td>" +
+              '<td class="price-cell">' + esc(price) + "</td>" +
+              "<td>" + items + "</td>" +
+              '<td style="color:var(--text-soft);">' + esc(r.description || "") + "</td>" +
+            "</tr>"
+          );
+        }).join("");
+      }
+
+      $("app-role").innerHTML = '<option value="Не указано">Не указано</option>' +
+        sorted.map(function (r) {
+          return '<option value="' + esc(r.name) + '">' + esc(r.name) + "</option>";
+        }).join("");
+
+      renderAdminRoles();
+    }
+
+    function renderNews() {
+      var box = $("news-list");
+      if (!newsList.length) {
+        box.innerHTML = '<p style="color:var(--text-faint); font-size:13px;">Новостей пока нет.</p>';
+      } else {
+        box.innerHTML = newsList.map(function (n) {
+          return (
+            '<article class="news-item">' +
+              '<div class="news-meta"><span class="tag-stamp">' + esc(n.tag || "Новости") + "</span><span>" + esc(fmtDate(n.createdAt, n.dateText)) + "</span></div>" +
+              "<h4>" + esc(n.title) + "</h4>" +
+              "<p>" + esc(n.body) + "</p>" +
+            "</article>"
+          );
+        }).join("");
+      }
+      renderAdminNews();
+    }
+
+    function renderGuestbook() {
+      var box = $("gb-list");
+      if (!guestbookList.length) {
+        box.innerHTML = '<p style="color:var(--text-faint); font-size:13px;">Записей пока нет. Будьте первым!</p>';
+        return;
+      }
+      var total = guestbookList.length;
+      box.innerHTML = guestbookList.map(function (g, i) {
+        var num = total - i;
+        var delBtn = isAdmin()
+          ? '<button type="button" class="btn btn-danger btn-sm" data-del-gb="' + esc(g.id) + '" style="padding:1px 7px; font-size:10px; box-shadow:none;">Удалить</button>'
+          : "";
+        return (
+          '<div class="gb-entry">' +
+            '<div class="gb-entry-head">' +
+              '<div><span class="gb-num">#' + num + '</span><span class="gb-author">' + esc(g.nick) + "</span></div>" +
+              '<div style="display:flex; align-items:center; gap:6px;"><span class="gb-date">' + esc(fmtDate(g.createdAt, g.dateText)) + "</span>" + delBtn + "</div>" +
+            "</div>" +
+            '<div class="gb-text">' + esc(g.text) + "</div>" +
+          "</div>"
+        );
+      }).join("");
+
+      box.querySelectorAll("[data-del-gb]").forEach(function (btn) {
+        btn.addEventListener("click", async function () {
+          var id = btn.getAttribute("data-del-gb");
+          try {
+            await db.collection("gb27_guestbook").doc(id).delete();
+            guestbookList = guestbookList.filter(function (x) { return x.id !== id; });
+            renderGuestbook();
+            toast("Запись удалена");
+          } catch (e) {
+            console.error(e);
+            toast("Ошибка удаления: " + e.message);
+          }
+        });
+      });
+    }
+
+    // ===================== ЗАГРУЗКА ИЗ FIRESTORE =====================
+    async function loadAllData() {
+      if (db) {
+        try {
+          var admDoc = await db.collection("config").doc("admin").get();
+          if (admDoc.exists && admDoc.data().ownerUid) {
+            siteOwnerUid = admDoc.data().ownerUid;
+          }
+        } catch (e) {
+          console.error("Ошибка чтения config/admin:", e);
+        }
+
+        try {
+          var sDoc = await db.collection("gb27_settings").doc("server").get();
+          if (sDoc.exists) serverConfig = Object.assign({}, serverConfig, sDoc.data());
+        } catch (e) {
+          console.error("Ошибка чтения gb27_settings/server:", e);
+        }
+
+        try {
+          var rSnap = await db.collection("gb27_roles").get();
+          rolesList = rSnap.docs.map(function (d) { return Object.assign({ docId: d.id }, d.data()); });
+        } catch (e) {
+          console.error("Ошибка чтения gb27_roles:", e);
+        }
+
+        try {
+          var nSnap = await db.collection("gb27_news").get();
+          newsList = nSnap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+          newsList.sort(function (a, b) {
+            return (b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0) -
+                   (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0);
+          });
+        } catch (e) {
+          console.error("Ошибка чтения gb27_news:", e);
+        }
+
+        try {
+          var gSnap = await db.collection("gb27_guestbook").get();
+          guestbookList = gSnap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+          guestbookList.sort(function (a, b) {
+            return (b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0) -
+                   (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0);
+          });
+        } catch (e) {
+          console.error("Ошибка чтения gb27_guestbook:", e);
+        }
+      }
+
+      syncAdminVisibility();
+      fillAdminServerForm();
+      renderRoles();
+      renderNews();
+      renderGuestbook();
+      await refreshStatus();
+    }
+
+    // ===================== ЗАЯВКИ =====================
+    async function loadMyApps() {
+      var box = $("my-apps-list");
+      if (!db || !currentUser) return;
+      try {
+        var snap = await db.collection("gb27_applications").where("uid", "==", currentUser.uid).get();
+        var items = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        items.sort(function (a, b) {
+          return (b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0) -
+                 (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0);
+        });
+
+        if (!items.length) {
+          box.innerHTML = '<p style="color:var(--text-faint); font-size:13px;">Вы ещё не отправляли заявок.</p>';
+          return;
+        }
+
+        box.innerHTML = items.map(function (it) {
+          var st = it.status === "approved"
+            ? '<span class="st st-approved">Одобрено</span>'
+            : it.status === "rejected"
+              ? '<span class="st st-rejected">Отклонено</span>'
+              : '<span class="st st-pending">На рассмотрении</span>';
+          var ans = it.adminComment
+            ? '<div style="margin-top:6px; font-size:12px; font-weight:600; color:#ea6c62;">Ответ админа: ' + esc(it.adminComment) + "</div>"
+            : "";
+          return (
+            '<div class="app-card">' +
+              '<div class="app-card-top"><strong>' + esc(it.type) + " — " + esc(it.nick) + "</strong>" + st + "</div>" +
+              '<div class="sec-note" style="margin-bottom:4px;">Роль: ' + esc(it.role) + " • " + esc(fmtDate(it.createdAt)) + "</div>" +
+              '<div style="font-size:13px; color:var(--text-soft);">' + esc(it.text) + "</div>" +
+              ans +
+            "</div>"
+          );
+        }).join("");
+      } catch (e) {
+        box.innerHTML = '<p style="color:#f29892; font-size:12px;">Ошибка загрузки: ' + esc(e.message) + "</p>";
+      }
+    }
+
+    $("app-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!db || !currentUser) return;
+      var payload = {
+        uid: currentUser.uid,
+        email: currentUser.email,
+        type: $("app-type").value,
+        role: $("app-role").value,
+        nick: $("app-nick").value.trim(),
+        contact: $("app-contact").value.trim(),
+        text: $("app-text").value.trim(),
+        status: "pending",
+        adminComment: "",
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+
+      try {
+        await db.collection("gb27_applications").add(payload);
+        e.target.reset();
+        toast("Заявка отправлена");
+        loadMyApps();
+        if (isAdmin()) loadAdminApps();
+      } catch (err) {
+        toast("Ошибка отправки: " + err.message);
+      }
+    });
+
+    $("gb-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!db) { toast("Нет связи с Firebase"); return; }
+      var nick = $("gb-nick").value.trim();
+      var text = $("gb-text").value.trim();
+      if (!nick || !text) return;
+
+      try {
+        var ref = await db.collection("gb27_guestbook").add({
+          nick: nick,
+          text: text,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        guestbookList.unshift({ id: ref.id, nick: nick, text: text, createdAt: new Date() });
+        e.target.reset();
+        renderGuestbook();
+        toast("Запись добавлена");
+      } catch (err) {
+        toast("Ошибка записи: " + err.message);
+      }
+    });
+
+    // ===================== АДМИНКА =====================
+    function syncAdminVisibility() {
+      var adm = isAdmin();
+      $("nav-admin-link").classList.toggle("hidden", !adm);
+      $("sec-admin").classList.toggle("hidden", !adm);
+
+      var loggedIn = Boolean(currentUser);
+      $("apps-guest-msg").classList.toggle("hidden", loggedIn);
+      $("apps-user-area").classList.toggle("hidden", !loggedIn);
+
+      if (loggedIn) loadMyApps();
+      if (adm) {
+        fillAdminServerForm();
+        loadAdminApps();
+      }
+      renderGuestbook();
+    }
+
+    function fillAdminServerForm() {
+      $("cfg-name").value = serverConfig.name || "";
+      $("cfg-search").value = serverConfig.searchQuery || "";
+      $("cfg-map").value = serverConfig.map || "";
+      $("cfg-max").value = serverConfig.maxPlayers || 16;
+      $("cfg-port").value = serverConfig.port || 7777;
+      $("cfg-pass").value = serverConfig.password || "";
+      $("cfg-link").value = serverConfig.deepLink || "";
+      $("cfg-api").value = serverConfig.apiEndpoint || "https://gb27-session-list.gb27.workers.dev/list";
+      $("cfg-online").value = String(Boolean(serverConfig.manualOnline));
+      $("cfg-players").value = serverConfig.manualPlayers || 0;
+      $("cfg-wl").checked = Boolean(serverConfig.whitelist);
+      updateBatScript();
+    }
+
+    $("adm-srv-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var upd = {
+        name: $("cfg-name").value.trim(),
+        searchQuery: $("cfg-search").value.trim(),
+        map: $("cfg-map").value.trim(),
+        maxPlayers: Number($("cfg-max").value) || 16,
+        port: Number($("cfg-port").value) || 7777,
+        password: $("cfg-pass").value.trim(),
+        deepLink: $("cfg-link").value.trim(),
+        apiEndpoint: $("cfg-api").value.trim(),
+        manualOnline: $("cfg-online").value === "true",
+        manualPlayers: Number($("cfg-players").value) || 0,
+        whitelist: $("cfg-wl").checked
+      };
+
+      try {
+        await db.collection("gb27_settings").doc("server").set(upd, { merge: true });
+        serverConfig = Object.assign({}, serverConfig, upd);
+        toast("Настройки сервера сохранены");
+        refreshStatus();
+      } catch (err) {
+        toast("Ошибка сохранения: " + err.message);
+      }
+    });
+
+    async function loadAdminApps() {
+      var box = $("adm-apps-list");
+      if (!db || !isAdmin()) return;
+      try {
+        var snap = await db.collection("gb27_applications").get();
+        var items = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        items.sort(function (a, b) {
+          return (b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0) -
+                 (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0);
+        });
+
+        if (!items.length) {
+          box.innerHTML = '<p style="color:var(--text-faint); font-size:13px;">Заявок пока нет.</p>';
+          return;
+        }
+
+        box.innerHTML = items.map(function (it) {
+          var stCls = it.status === "approved" ? "st-approved" : (it.status === "rejected" ? "st-rejected" : "st-pending");
+          var stTxt = it.status === "approved" ? "Одобрено" : (it.status === "rejected" ? "Отклонено" : "На рассмотрении");
+          return (
+            '<div class="app-card" data-aid="' + esc(it.id) + '">' +
+              '<div class="app-card-top"><strong>' + esc(it.type) + " • " + esc(it.nick) + " (" + esc(it.contact) + ')</strong><span class="st ' + stCls + '">' + stTxt + "</span></div>" +
+              '<div class="sec-note" style="margin-bottom:4px;">Роль: ' + esc(it.role) + " • " + esc(it.email) + " • " + esc(fmtDate(it.createdAt)) + "</div>" +
+              '<div style="font-size:13px; color:var(--text-soft);">' + esc(it.text) + "</div>" +
+              '<div class="admin-row-actions">' +
+                '<input type="text" class="input adm-c" style="max-width:280px;" placeholder="Комментарий игроку..." value="' + esc(it.adminComment || "") + '">' +
+                '<button type="button" class="btn btn-ok btn-sm" data-act="approved">Одобрить</button>' +
+                '<button type="button" class="btn btn-danger btn-sm" data-act="rejected">Отклонить</button>' +
+                '<button type="button" class="btn btn-ghost btn-sm" data-act="delete">Удалить</button>' +
+              "</div>" +
+            "</div>"
+          );
+        }).join("");
+
+        box.querySelectorAll("[data-act]").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            var row = btn.closest("[data-aid]");
+            var id = row.getAttribute("data-aid");
+            var act = btn.getAttribute("data-act");
+            var comment = row.querySelector(".adm-c").value.trim();
+
+            try {
+              if (act === "delete") await db.collection("gb27_applications").doc(id).delete();
+              else await db.collection("gb27_applications").doc(id).update({ status: act, adminComment: comment });
+              toast(act === "delete" ? "Заявка удалена" : "Статус обновлён");
+              loadAdminApps();
+              loadMyApps();
+            } catch (err) { toast("Ошибка: " + err.message); }
+          });
+        });
+      } catch (err) {
+        box.innerHTML = '<p style="color:#f29892; font-size:12px;">Ошибка: ' + esc(err.message) + "</p>";
+      }
+    }
+
+    function renderAdminRoles() {
+      var box = $("adm-roles-list");
+      if (!rolesList.length) {
+        box.innerHTML = '<p style="color:var(--text-faint); font-size:13px;">В базе пока нет ролей. Добавьте вручную, импортируйте roles.gbroles или нажмите «Загрузить базовые роли в базу».</p>';
+        return;
+      }
+
+      box.innerHTML = rolesList.map(function (r) {
+        return (
+          '<div class="app-card" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">' +
+            '<div><strong>' + esc(r.name) + '</strong> <span class="sec-note"><code>' + esc(r.id) + "</code> • " + esc(r.category) + " • " + Number(r.price || 0) + " LD</span></div>" +
+            '<button type="button" class="btn btn-danger btn-sm" data-del-role="' + esc(r.docId || r.id) + '">Удалить</button>' +
+          "</div>"
+        );
+      }).join("");
+
+      box.querySelectorAll("[data-del-role]").forEach(function (btn) {
+        btn.addEventListener("click", async function () {
+          var id = btn.getAttribute("data-del-role");
+          try {
+            await db.collection("gb27_roles").doc(id).delete();
+            rolesList = rolesList.filter(function (r) { return (r.docId || r.id) !== id; });
+            renderRoles();
+            toast("Роль удалена из базы");
+          } catch (err) {
+            console.error(err);
+            toast("Ошибка удаления: " + err.message);
+          }
+        });
+      });
+    }
+
+    $("adm-role-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var rid = sanitizeDocId($("r-id").value);
+      var role = {
+        id: rid,
+        docId: rid,
+        name: $("r-name").value.trim(),
+        category: $("r-cat").value,
+        price: Number($("r-price").value) || 0,
+        description: $("r-desc").value.trim(),
+        loadout: $("r-loadout").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean)
+      };
+
+      try {
+        await db.collection("gb27_roles").doc(rid).set(role);
+        rolesList = rolesList.filter(function (x) { return (x.docId || x.id) !== rid; });
+        rolesList.push(role);
+        e.target.reset();
+        renderRoles();
+        toast("Роль сохранена в базе");
+      } catch (err) {
+        console.error(err);
+        toast("Ошибка сохранения: " + err.message);
+      }
+    });
+
+    $("btn-seed-roles").addEventListener("click", async function () {
+      if (!db) return;
+      try {
+        for (var i = 0; i < STARTER_ROLES.length; i++) {
+          var r = STARTER_ROLES[i];
+          var obj = Object.assign({ docId: r.id }, r);
+          await db.collection("gb27_roles").doc(r.id).set(obj);
+          rolesList = rolesList.filter(function (x) { return (x.docId || x.id) !== r.id; });
+          rolesList.push(obj);
+        }
+        renderRoles();
+        toast("Базовые роли сохранены в Firebase");
+      } catch (err) {
+        toast("Ошибка: " + err.message);
+      }
+    });
+
+    $("btn-clear-roles").addEventListener("click", async function () {
+      if (!db || !rolesList.length) return;
+      if (!confirm("Точно удалить все роли из базы Firebase?")) return;
+      try {
+        for (var i = 0; i < rolesList.length; i++) {
+          var id = rolesList[i].docId || rolesList[i].id;
+          await db.collection("gb27_roles").doc(id).delete();
+        }
+        rolesList = [];
+        renderRoles();
+        toast("Все роли удалены");
+      } catch (err) {
+        toast("Ошибка: " + err.message);
+      }
+    });
+
+    $("imp-gbroles").addEventListener("change", async function (e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        var parsed = JSON.parse(await file.text());
+        var arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.roles) ? parsed.roles : []);
+        if (!arr.length) throw new Error("Не найден массив ролей в JSON");
+        for (var i = 0; i < arr.length; i++) {
+          var it = arr[i];
+          var rid = sanitizeDocId(it.id || it.roleId || it.name || ("role_" + i));
+          var obj = {
+            id: rid,
+            docId: rid,
+            name: it.name || it.title || rid,
+            category: it.category || "Жители",
+            price: Number(it.price || it.cost || 0),
+            description: it.description || "",
+            loadout: Array.isArray(it.loadout) ? it.loadout : (Array.isArray(it.items) ? it.items : [])
+          };
+          await db.collection("gb27_roles").doc(rid).set(obj);
+          rolesList = rolesList.filter(function (x) { return (x.docId || x.id) !== rid; });
+          rolesList.push(obj);
+        }
+        renderRoles();
+        toast("Импортировано ролей: " + arr.length);
+      } catch (err) {
+        toast("Ошибка импорта: " + err.message);
+      }
+      e.target.value = "";
+    });
+
+    function exportGbRoles() {
+      downloadJson("roles.gbroles", {
+        roles: rolesList.map(function (r) {
+          return { id: r.id, name: r.name, category: r.category, price: Number(r.price || 0), description: r.description || "", loadout: r.loadout || [] };
+        })
+      });
+      toast("Файл roles.gbroles скачан");
+    }
+
+    function exportGbServer() {
+      downloadJson("rp-derevnya.gbserver", {
+        name: serverConfig.name,
+        map: serverConfig.map,
+        maxPlayers: Number(serverConfig.maxPlayers || 16),
+        port: Number(serverConfig.port || 7777),
+        password: serverConfig.password || "",
+        rolesFile: "roles.gbroles"
+      });
+      toast("Файл rp-derevnya.gbserver скачан");
+    }
+
+    function updateBatScript() {
+      var pass = serverConfig.password ? ("set GB27_PASS=" + serverConfig.password + "\n") : "";
+      $("bat-out").textContent =
+        "@echo off\nchcp 65001 >nul\n" +
+        "title " + serverConfig.name + " - GB27 Dedicated\n\n" +
+        "set GB27_DEDICATED=1\n" +
+        "set GB27_NAME=" + serverConfig.name + "\n" +
+        "set GB27_MAP=" + serverConfig.map + "\n" +
+        "set GB27_MAXPLAYERS=" + (serverConfig.maxPlayers || 16) + "\n" +
+        "set GB27_PORT=" + (serverConfig.port || 7777) + "\n" +
+        "set GB27_CONFIG=%APPDATA%\\..\\LocalLow\\F2Games\\GB27\\servers\\rp-derevnya.gbserver\n" +
+        "set GB27_ROLES=%APPDATA%\\..\\LocalLow\\F2Games\\GB27\\servers\\roles.gbroles\n" +
+        pass +
+        '\n"GoreBox Server.exe"\npause';
+    }
+
+    function renderAdminNews() {
+      var box = $("adm-news-list");
+      if (!newsList.length) {
+        box.innerHTML = '<p style="color:var(--text-faint); font-size:13px;">В базе пока нет новостей.</p>';
+        return;
+      }
+      box.innerHTML = newsList.map(function (n) {
+        return (
+          '<div class="app-card" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">' +
+            '<div><strong>' + esc(n.title) + '</strong> <span class="sec-note">• ' + esc(n.tag || "") + " • " + esc(fmtDate(n.createdAt, n.dateText)) + "</span></div>" +
+            '<button type="button" class="btn btn-danger btn-sm" data-del-news="' + esc(n.id) + '">Удалить</button>' +
+          "</div>"
+        );
+      }).join("");
+
+      box.querySelectorAll("[data-del-news]").forEach(function (btn) {
+        btn.addEventListener("click", async function () {
+          var id = btn.getAttribute("data-del-news");
+          try {
+            await db.collection("gb27_news").doc(id).delete();
+            newsList = newsList.filter(function (x) { return x.id !== id; });
+            renderNews();
+            toast("Новость удалена из базы");
+          } catch (err) {
+            console.error(err);
+            toast("Ошибка удаления: " + err.message);
+          }
+        });
+      });
+    }
+
+    $("adm-news-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var item = {
+        title: $("n-title").value.trim(),
+        tag: $("n-tag").value,
+        body: $("n-body").value.trim(),
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      try {
+        var ref = await db.collection("gb27_news").add(item);
+        newsList.unshift({ id: ref.id, title: item.title, tag: item.tag, body: item.body, createdAt: new Date() });
+        e.target.reset();
+        renderNews();
+        toast("Новость опубликована");
+      } catch (err) {
+        console.error(err);
+        toast("Ошибка публикации: " + err.message);
+      }
+    });
+
+    // ===================== АВТОРИЗАЦИЯ =====================
+    function setAuthTab(mode) {
+      authMode = mode;
+      $("auth-tab-login").classList.toggle("active", mode === "login");
+      $("auth-tab-reg").classList.toggle("active", mode === "register");
+      $("auth-submit-btn").textContent = mode === "login" ? "Войти" : "Создать аккаунт";
+      $("auth-msg").textContent = "";
+    }
+
+    $("auth-tab-login").addEventListener("click", function () { setAuthTab("login"); });
+    $("auth-tab-reg").addEventListener("click", function () { setAuthTab("register"); });
+
+    $("auth-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var msg = $("auth-msg");
+      var btn = $("auth-submit-btn");
+      msg.textContent = "";
+
+      if (!auth) {
+        msg.textContent = "Firebase не загружен (проверьте интернет).";
+        return;
+      }
+
+      var email = $("login-email").value.trim();
+      var pass = $("login-pass").value;
+      btn.disabled = true;
+
+      try {
+        if (authMode === "login") {
+          await auth.signInWithEmailAndPassword(email, pass);
+          toast("Вы вошли в аккаунт");
+        } else {
+          await auth.createUserWithEmailAndPassword(email, pass);
+          toast("Аккаунт создан");
+        }
+        $("login-pass").value = "";
+        closeModal("modal-auth");
+      } catch (err) {
+        msg.textContent = formatAuthError(err);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    if (auth) {
+      auth.onAuthStateChanged(function (user) {
+        currentUser = user;
+        $("nav-auth-btn").classList.toggle("hidden", Boolean(user));
+        $("nav-user-wrap").classList.toggle("hidden", !user);
+        if (user) $("nav-user-email").textContent = user.email;
+        syncAdminVisibility();
+      });
+    }
+
+    // ===================== СОБЫТИЯ UI =====================
+    $("nav-auth-btn").addEventListener("click", function () { setAuthTab("login"); openModal("modal-auth"); });
+    $("btn-open-auth-apps").addEventListener("click", function () { setAuthTab("login"); openModal("modal-auth"); });
+    $("nav-logout-btn").addEventListener("click", function () {
+      if (auth) auth.signOut();
+      toast("Вы вышли");
+    });
+
+    $("btn-connect-main").addEventListener("click", function () { openModal("modal-connect"); });
+    $("nav-status-btn").addEventListener("click", function () { openModal("modal-connect"); });
+    $("btn-refresh").addEventListener("click", refreshStatus);
+
+    $("btn-copy-srvname").addEventListener("click", function () {
+      copyText(serverConfig.name, "Скопировано: " + serverConfig.name);
+    });
+
+    $("btn-exp-gbroles").addEventListener("click", exportGbRoles);
+    $("btn-dl-gbroles2").addEventListener("click", exportGbRoles);
+    $("btn-dl-gbserver").addEventListener("click", exportGbServer);
+    $("btn-copy-bat").addEventListener("click", function () {
+      copyText($("bat-out").textContent, "Скрипт start-server.bat скопирован");
+    });
+
+    document.querySelectorAll("[data-close]").forEach(function (el) {
+      el.addEventListener("click", function () { closeModal(el.getAttribute("data-close")); });
+    });
+
+    document.querySelectorAll(".modal-bg").forEach(function (bg) {
+      bg.addEventListener("click", function (e) {
+        if (e.target === bg) bg.classList.add("hidden");
+      });
+    });
+
+    window.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        closeModal("modal-auth");
+        closeModal("modal-connect");
+      }
+    });
+
+    $("burger-btn").addEventListener("click", function () {
+      $("nav-menu").classList.toggle("open");
+    });
+    $("nav-menu").querySelectorAll("a").forEach(function (a) {
+      a.addEventListener("click", function () { $("nav-menu").classList.remove("open"); });
+    });
+
+    $("role-filters").querySelectorAll("[data-rf]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        $("role-filters").querySelectorAll("[data-rf]").forEach(function (b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        activeRoleFilter = btn.getAttribute("data-rf");
+        renderRoles();
+      });
+    });
+
+    document.querySelectorAll("[data-atab]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        document.querySelectorAll("[data-atab]").forEach(function (b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        var t = btn.getAttribute("data-atab");
+        document.querySelectorAll(".apane").forEach(function (p) { p.classList.add("hidden"); });
+        $("atab-" + t).classList.remove("hidden");
+      });
+    });
+
+    loadAllData();
+    setInterval(refreshStatus, 60000);
+  </script>
+</body>
+</html>
