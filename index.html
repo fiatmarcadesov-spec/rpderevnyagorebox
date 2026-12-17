@@ -3,32 +3,58 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RP ДЕРЕВНЯ / BY Летов — GoreBox 27</title>
+  <title>RP ДЕРЕВНЯ / BY ЛЕТОВ — GoreBox 27</title>
 
+  <!-- Шрифты: Oswald (заголовки), Golos Text (интерфейс), JetBrains Mono (телеметрия и чеки) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
 
+  <!-- Firebase Compat SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <style>
     :root {
-      --bg: #121210;
-      --card: #191916;
-      --inset: #121210;
-      --elevated: #23231f;
-      --deep: #0b0b09;
-      --text: #eae5da;
-      --text-soft: #aba69a;
-      --text-faint: #78746a;
-      --border: #38362f;
-      --border-strong: #524f46;
-      --shadow: #050504;
-      --red: #d44338;
-      --red-hover: #e25146;
-      --green: #52cc78;
+      /* Строгая зимняя ночная палитра */
+      --bg: #090c12;
+      --bg-deep: #05070b;
+      --glass: rgba(15, 20, 30, 0.8);
+      --glass-strong: rgba(13, 18, 28, 0.96);
+      --glass-inset: rgba(8, 11, 18, 0.82);
+      --glass-hover: rgba(22, 30, 45, 0.9);
+
+      --border: rgba(203, 218, 240, 0.11);
+      --border-strong: rgba(203, 218, 240, 0.22);
+      --specular: rgba(235, 244, 255, 0.24);
+
+      --text: #eef2f8;
+      --text-soft: #9aa7bc;
+      --text-faint: #64728a;
+
+      /* Сдержанные зимние акценты */
+      --red: #c93342;
+      --red-bright: #e04656;
+      --red-soft: rgba(201, 51, 66, 0.16);
+      --red-border: rgba(224, 70, 86, 0.42);
+
+      --gold: #dfb356;
+      --gold-soft: rgba(223, 179, 86, 0.14);
+      --gold-border: rgba(223, 179, 86, 0.38);
+
+      --green: #38c993;
+      --green-soft: rgba(56, 201, 147, 0.14);
+      --green-border: rgba(56, 201, 147, 0.38);
+
+      --ice: #8ecae6;
+      --ice-soft: rgba(142, 202, 230, 0.13);
+      --ice-border: rgba(142, 202, 230, 0.34);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+
       --display: "Oswald", Impact, sans-serif;
       --sans: "Golos Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
@@ -47,20 +73,29 @@
     body {
       font-family: var(--sans);
       font-size: 14px;
-      line-height: 1.55;
+      line-height: 1.6;
       color: var(--text);
       background-color: var(--bg);
-      background-image: radial-gradient(rgba(234, 229, 218, 0.065) 1px, transparent 0);
-      background-size: 20px 20px;
+      background-image:
+        radial-gradient(ellipse 65% 42% at 12% -6%, rgba(142, 202, 230, 0.11), transparent 65%),
+        radial-gradient(ellipse 50% 38% at 88% 6%, rgba(201, 51, 66, 0.11), transparent 62%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.016) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.016) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+      background-attachment: fixed;
       -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      position: relative;
+      min-height: 100vh;
     }
 
     a {
-      color: #ea6c62;
+      color: var(--ice);
       text-decoration: none;
+      transition: color 0.18s ease;
     }
     a:hover {
-      text-decoration: underline;
+      color: #c2e5f5;
     }
 
     code, pre {
@@ -73,53 +108,168 @@
     }
 
     .wrap {
-      width: min(1080px, 92%);
+      width: min(1140px, 92%);
       margin: 0 auto;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ========= АНИМАЦИИ ========= */
+    .reveal {
+      transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.reveal-pending {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @keyframes shimmerSweep {
+      0% { transform: translateX(-140%) skewX(-20deg); }
+      100% { transform: translateX(240%) skewX(-20deg); }
+    }
+
+    @keyframes pulseLive {
+      0% { box-shadow: 0 0 0 0 rgba(56, 201, 147, 0.65); }
+      70% { box-shadow: 0 0 0 8px rgba(56, 201, 147, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 201, 147, 0); }
+    }
+
+    @keyframes stampPop {
+      0% { opacity: 0; transform: scale(1.65) rotate(-14deg); }
+      70% { opacity: 1; transform: scale(0.95) rotate(-6deg); }
+      100% { opacity: 1; transform: scale(1) rotate(-6deg); }
+    }
+
+    @keyframes modalSlide {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.9; transform: scale(1); }
+      50% { opacity: 0.25; transform: scale(0.84); }
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Фоновый холст для снега */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 30;
+      opacity: 0.85;
+      transition: opacity 0.35s ease;
+    }
+    #snow-canvas.snow-off {
+      opacity: 0;
     }
 
     .warn-bar {
-      background: #2b2310;
-      border-bottom: 2px solid #59481d;
-      color: #ecd389;
+      position: relative;
+      z-index: 60;
+      background: rgba(54, 42, 16, 0.95);
+      border-bottom: 1px solid var(--gold-border);
+      color: #f4d892;
       font-size: 12px;
       font-weight: 500;
-      padding: 8px 16px;
+      padding: 9px 16px;
       text-align: center;
     }
 
-    /* ========= ВЕРХНЯЯ ПАНЕЛЬ ========= */
+    /* ========= ВЕРХНЯЯ НАВИГАЦИЯ ========= */
     .topbar {
       position: sticky;
       top: 0;
-      z-index: 40;
-      background: #161613;
-      border-bottom: 2px solid var(--border);
+      z-index: 50;
+      background: rgba(9, 12, 18, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
     }
 
     .topbar-inner {
-      height: 58px;
+      height: 66px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 12px;
     }
+
+    /* Сдержанная новогодняя гирлянда под шапкой */
+    .garland {
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      height: 9px;
+      overflow: hidden;
+      pointer-events: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -8px;
+      padding: 0 24px;
+    }
+    .bulb {
+      width: 5px;
+      height: 7px;
+      border-radius: 50% 50% 55% 55%;
+      opacity: 0.78;
+      animation: twinkle 3.2s ease-in-out infinite;
+    }
+    .bulb:nth-child(4n+1) { background: #e04656; box-shadow: 0 0 8px rgba(224, 70, 86, 0.85); animation-delay: 0s; }
+    .bulb:nth-child(4n+2) { background: #dfb356; box-shadow: 0 0 8px rgba(223, 179, 86, 0.85); animation-delay: 0.8s; }
+    .bulb:nth-child(4n+3) { background: #8ecae6; box-shadow: 0 0 8px rgba(142, 202, 230, 0.85); animation-delay: 1.6s; }
+    .bulb:nth-child(4n+4) { background: #e2e8f0; box-shadow: 0 0 8px rgba(226, 232, 240, 0.75); animation-delay: 2.4s; }
 
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       color: var(--text);
-      text-decoration: none;
       white-space: nowrap;
     }
     .brand:hover {
-      text-decoration: none;
+      color: var(--text);
+    }
+    .brand-emblem {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(56, 201, 147, 0.16), rgba(223, 179, 86, 0.14));
+      border: 1px solid var(--green-border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 0 14px -4px rgba(56, 201, 147, 0.45);
+    }
+    .hero-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .hero-tree-icon {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 14px rgba(56, 201, 147, 0.35));
     }
     .brand-main {
       font-family: var(--display);
       font-size: 21px;
       font-weight: 700;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
     }
     .brand-stamp {
@@ -127,37 +277,35 @@
       font-size: 10px;
       font-weight: 700;
       text-transform: uppercase;
-      background: var(--red);
+      background: linear-gradient(135deg, var(--red), var(--red-bright));
       color: #ffffff;
-      padding: 2px 6px;
-      border: 1.5px solid var(--shadow);
-      transform: rotate(-2deg);
+      padding: 3px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.05em;
+      box-shadow: 0 4px 12px rgba(201, 51, 66, 0.35);
     }
 
     .nav-menu {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 2px;
     }
-
     .nav-menu a {
       color: var(--text-soft);
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      padding: 6px 10px;
-      border: 1.5px solid transparent;
-      transition: background 0.12s, border-color 0.12s, color 0.12s;
+      letter-spacing: 0.02em;
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      transition: background 0.18s ease, color 0.18s ease;
+      white-space: nowrap;
     }
     .nav-menu a:hover {
-      background: var(--elevated);
-      border-color: var(--border-strong);
+      background: rgba(203, 218, 240, 0.07);
       color: var(--text);
-      text-decoration: none;
     }
     .nav-menu a.admin-link {
-      color: #ea6c62;
+      color: #f58b95;
     }
 
     .top-right {
@@ -166,22 +314,74 @@
       gap: 8px;
     }
 
+    .snow-toggle-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      background: rgba(142, 202, 230, 0.08);
+      border: 1px solid var(--border);
+      color: var(--ice);
+      font-size: 15px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.18s ease;
+    }
+    .snow-toggle-btn:hover {
+      background: rgba(142, 202, 230, 0.18);
+      border-color: var(--ice-border);
+    }
+    .snow-toggle-btn.off {
+      opacity: 0.45;
+      color: var(--text-faint);
+    }
+
     .status-chip {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      background: var(--deep);
+      background: rgba(203, 218, 240, 0.06);
       color: var(--text);
-      border: 2px solid var(--border-strong);
-      padding: 5px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 6px 12px;
       font-family: var(--mono);
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
+      transition: all 0.18s ease;
     }
     .status-chip:hover {
-      border-color: var(--text-soft);
-      background: #171714;
+      background: rgba(186, 220, 255, 0.12);
+      border-color: var(--specular);
+    }
+
+    .wallet-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--gold-soft);
+      color: var(--gold);
+      border: 1px solid var(--gold-border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .wallet-chip:hover {
+      background: rgba(223, 179, 86, 0.24);
+      transform: translateY(-1px);
+    }
+    .wallet-chip .wallet-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
     }
 
     .dot {
@@ -190,15 +390,18 @@
       border-radius: 50%;
       flex-shrink: 0;
     }
-    .dot-on { background: var(--green); }
+    .dot-on {
+      background: var(--green);
+      animation: pulseLive 2.1s infinite;
+    }
     .dot-off { background: #ef5350; }
-    .dot-wait { background: #e8be4a; }
+    .dot-wait { background: var(--gold); }
 
     .user-email {
       font-family: var(--mono);
       font-size: 11px;
       color: var(--text-soft);
-      max-width: 145px;
+      max-width: 135px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -206,12 +409,13 @@
 
     .burger {
       display: none;
-      background: var(--elevated);
-      border: 2px solid var(--border-strong);
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-sm);
+      background: rgba(203, 218, 240, 0.08);
+      border: 1px solid var(--border-strong);
       color: var(--text);
-      padding: 4px 9px;
-      font-size: 15px;
-      font-weight: 700;
+      font-size: 16px;
       cursor: pointer;
     }
 
@@ -220,94 +424,130 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 8px 15px;
+      gap: 7px;
+      padding: 9px 16px;
       font-family: var(--sans);
       font-size: 13px;
       font-weight: 600;
-      background: var(--elevated);
+      background: rgba(203, 218, 240, 0.07);
       color: var(--text);
-      border: 2px solid var(--border-strong);
-      box-shadow: 3px 3px 0 var(--shadow);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
       cursor: pointer;
-      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s, border-color 0.12s;
+      transition: transform 0.15s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
       text-decoration: none;
+      white-space: nowrap;
     }
     .btn:hover {
-      background: #2e2d27;
-      border-color: #7c7769;
-      text-decoration: none;
+      background: rgba(203, 218, 240, 0.14);
+      border-color: var(--specular);
+      color: #ffffff;
+      transform: translateY(-1px);
     }
     .btn:active {
-      transform: translate(2px, 2px);
-      box-shadow: 1px 1px 0 var(--shadow);
+      transform: translateY(0);
     }
     .btn:disabled {
-      opacity: 0.55;
-      cursor: wait;
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
     }
 
     .btn-primary {
-      background: var(--red);
-      border-color: #8f261e;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, var(--red), var(--red-bright));
+      border-color: rgba(255, 160, 170, 0.38);
       color: #ffffff;
+      box-shadow: 0 8px 22px -8px rgba(201, 51, 66, 0.65);
+    }
+    .btn-primary::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.24), transparent);
+      transform: translateX(-140%) skewX(-20deg);
+      pointer-events: none;
+    }
+    .btn-primary:hover::after {
+      animation: shimmerSweep 0.75s ease;
     }
     .btn-primary:hover {
-      background: var(--red-hover);
-      border-color: #f08a82;
-      color: #ffffff;
+      background: linear-gradient(135deg, #d43949, #eb5262);
+      border-color: rgba(255, 190, 198, 0.62);
+      box-shadow: 0 12px 26px -8px rgba(224, 70, 86, 0.75);
+    }
+
+    .btn-gold {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #c99a38, var(--gold));
+      border-color: rgba(255, 232, 175, 0.45);
+      color: #140f04;
+      box-shadow: 0 8px 20px -8px rgba(223, 179, 86, 0.45);
+    }
+    .btn-gold::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+      transform: translateX(-140%) skewX(-20deg);
+      pointer-events: none;
+    }
+    .btn-gold:hover::after {
+      animation: shimmerSweep 0.75s ease;
+    }
+    .btn-gold:hover {
+      background: linear-gradient(135deg, #d7a742, #ecc468);
+      color: #0b0802;
     }
 
     .btn-ghost {
       background: transparent;
       border-color: transparent;
-      box-shadow: none;
       color: var(--text-soft);
     }
     .btn-ghost:hover {
-      background: var(--elevated);
+      background: rgba(203, 218, 240, 0.08);
       border-color: var(--border);
       color: var(--text);
     }
-    .btn-ghost:active {
-      transform: none;
-      box-shadow: none;
-    }
 
     .btn-ok {
-      background: #172b1e;
-      border-color: #2f5e3e;
-      color: #7ee29a;
+      background: var(--green-soft);
+      border-color: var(--green-border);
+      color: #7ee8be;
     }
     .btn-ok:hover {
-      background: #1f3928;
-      border-color: #46875b;
+      background: rgba(56, 201, 147, 0.24);
+      color: #b0f7dc;
     }
 
     .btn-danger {
-      background: #2d1817;
-      border-color: #6b2e2a;
-      color: #f29892;
+      background: var(--red-soft);
+      border-color: var(--red-border);
+      color: #ff99a3;
     }
     .btn-danger:hover {
-      background: #3b201e;
-      border-color: #8f3d38;
+      background: rgba(201, 51, 66, 0.28);
+      color: #ffc2c8;
     }
 
     .btn-sm {
-      padding: 5px 11px;
+      padding: 6px 12px;
       font-size: 12px;
-      box-shadow: 2px 2px 0 var(--shadow);
     }
 
     .field {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
       font-size: 11px;
       font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.04em;
       color: var(--text-soft);
     }
 
@@ -315,109 +555,120 @@
     select.input,
     textarea.input {
       width: 100%;
-      background: var(--deep);
-      border: 2px solid var(--border);
+      background: var(--glass-inset);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
       color: var(--text);
-      padding: 8px 10px;
+      padding: 9px 12px;
       font-family: var(--sans);
-      font-size: 13px;
-      transition: border-color 0.12s, box-shadow 0.12s;
+      font-size: 13.5px;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+    .input::placeholder,
+    textarea.input::placeholder {
+      color: var(--text-faint);
     }
     .input:focus,
     select.input:focus,
     textarea.input:focus {
       outline: none;
-      border-color: var(--red);
-      box-shadow: 3px 3px 0 var(--red);
+      border-color: var(--ice);
+      background: rgba(9, 13, 21, 0.96);
+      box-shadow: 0 0 0 3px rgba(142, 202, 230, 0.16);
     }
     select.input option {
-      background: var(--card);
+      background: #101622;
       color: var(--text);
     }
 
-    /* ========= ШАПКА + МОНИТОРИНГ СЕРВЕРА ========= */
-    .overview {
-      padding: 36px 0 34px;
-      border-bottom: 2px solid var(--border);
+    /* ========= HERO СЕКЦИЯ ========= */
+    .hero {
+      padding: 52px 0 36px;
     }
 
-    .overview-grid {
+    .hero-grid {
       display: grid;
-      grid-template-columns: 1.2fr 0.92fr;
+      grid-template-columns: 1.18fr 0.92fr;
       gap: 32px;
       align-items: center;
     }
 
-    .issue-line {
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-faint);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      margin-bottom: 8px;
-    }
-
-    .overview h1 {
-      font-family: var(--display);
-      font-size: clamp(38px, 5.4vw, 58px);
-      font-weight: 700;
-      text-transform: uppercase;
-      line-height: 1.02;
-      letter-spacing: 0.01em;
-      margin-bottom: 12px;
-      color: var(--text);
-    }
-
-    .overview h1 .slash-author {
-      color: var(--red);
-    }
-
-    .overview-desc {
-      color: var(--text-soft);
-      font-size: 15px;
-      max-width: 500px;
-      margin-bottom: 20px;
-    }
-
-    .overview-actions {
+    .badge-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
-    .tech-strip {
-      display: inline-flex;
-      flex-wrap: wrap;
       gap: 8px;
+      margin-bottom: 16px;
     }
 
     .tech-pill {
       font-family: var(--mono);
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 600;
-      background: var(--card);
+      letter-spacing: 0.05em;
+      background: rgba(203, 218, 240, 0.06);
       color: var(--text-soft);
-      border: 1.5px solid var(--border);
-      padding: 3px 8px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      text-transform: uppercase;
+    }
+    .tech-pill.festive {
+      background: var(--gold-soft);
+      border-color: var(--gold-border);
+      color: var(--gold);
+    }
+    .tech-pill.ice {
+      background: var(--ice-soft);
+      border-color: var(--ice-border);
+      color: var(--ice);
     }
 
+    .hero h1 {
+      font-family: var(--display);
+      font-size: clamp(40px, 5.4vw, 62px);
+      font-weight: 700;
+      text-transform: uppercase;
+      line-height: 1.02;
+      letter-spacing: 0.02em;
+      margin-bottom: 0;
+      color: #ffffff;
+    }
+    .hero h1 .slash-author {
+      color: var(--red-bright);
+    }
+
+    .hero-desc {
+      color: var(--text-soft);
+      font-size: 15px;
+      max-width: 530px;
+      margin-bottom: 24px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Карточка телеметрии сервера */
     .server-panel {
-      background: var(--deep);
-      color: var(--text);
-      border: 2px solid var(--border-strong);
-      box-shadow: 6px 6px 0 var(--red);
-      padding: 18px 20px;
+      background: linear-gradient(155deg, rgba(16, 22, 34, 0.9), rgba(9, 13, 21, 0.94));
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-strong);
+      border-top-color: var(--specular);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: 0 24px 48px -22px rgba(0, 0, 0, 0.92);
     }
 
     .server-panel-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-bottom: 11px;
-      margin-bottom: 13px;
-      border-bottom: 1px dashed var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
     }
 
     .status-label {
@@ -425,40 +676,33 @@
       align-items: center;
       gap: 8px;
       font-family: var(--mono);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
-    }
-
-    .refresh-inv {
-      background: transparent;
-      color: var(--text-soft);
-      border: 1.5px solid var(--border-strong);
-      padding: 3px 9px;
-      font-family: var(--mono);
-      font-size: 11px;
-      cursor: pointer;
-    }
-    .refresh-inv:hover {
-      background: var(--text);
-      color: var(--deep);
-      border-color: var(--text);
     }
 
     .srv-title {
       font-family: var(--display);
-      font-size: 22px;
-      letter-spacing: 0.02em;
+      font-size: 24px;
+      letter-spacing: 0.03em;
       text-transform: uppercase;
-      margin-bottom: 14px;
       color: #ffffff;
+      margin-bottom: 16px;
     }
 
     .srv-meta-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 14px;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .meta-tile {
+      background: var(--glass-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
     }
 
     .meta-k {
@@ -466,28 +710,32 @@
       font-family: var(--mono);
       font-size: 10px;
       text-transform: uppercase;
+      letter-spacing: 0.05em;
       color: var(--text-faint);
-      margin-bottom: 2px;
+      margin-bottom: 3px;
     }
+
     .meta-v {
       font-family: var(--mono);
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 700;
-      color: #ffffff;
+      color: var(--text);
     }
 
     .bar-track {
-      height: 10px;
-      background: #1d1d19;
-      border: 1px solid #45433a;
-      padding: 2px;
-      margin-bottom: 10px;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 12px;
     }
+
     .bar-fill {
       height: 100%;
       width: 0%;
-      background: repeating-linear-gradient(90deg, var(--green) 0, var(--green) 8px, var(--deep) 8px, var(--deep) 10px);
-      transition: width 0.35s ease;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--green), var(--ice));
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .server-panel-foot {
@@ -496,14 +744,183 @@
       flex-wrap: wrap;
       gap: 8px;
       font-family: var(--mono);
-      font-size: 10px;
+      font-size: 10.5px;
       color: var(--text-faint);
     }
 
-    /* ========= СЕКЦИИ ========= */
+    /* ========= БЫСТРЫЙ СТАРТ (3 ШАГА) ========= */
+    .steps-section {
+      padding: 14px 0 26px;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .step-card {
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-top-color: var(--specular);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .step-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+      background: var(--glass-hover);
+    }
+
+    .step-num {
+      font-family: var(--display);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--gold);
+      background: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      border-radius: var(--radius-sm);
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .step-card h3 {
+      font-size: 14.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+
+    .step-card p {
+      font-size: 12.5px;
+      color: var(--text-soft);
+    }
+
+    /* ========= ЕЖЕДНЕВНЫЙ БОНУС LD И КОШЕЛЁК ========= */
+    .wallet-panel {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(145deg, rgba(16, 23, 36, 0.9), rgba(10, 14, 22, 0.94));
+      border: 1px solid var(--gold-border);
+      border-top-color: rgba(255, 232, 175, 0.34);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: 0 22px 46px -24px rgba(0, 0, 0, 0.9);
+    }
+    .wallet-panel::before {
+      content: "";
+      position: absolute;
+      top: -80px;
+      right: -40px;
+      width: 240px;
+      height: 240px;
+      background: radial-gradient(circle, rgba(223, 179, 86, 0.14), transparent 70%);
+      pointer-events: none;
+    }
+
+    .wallet-grid {
+      display: grid;
+      grid-template-columns: 0.92fr 1.28fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .wallet-balance-box {
+      background: var(--glass-inset);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+    .wallet-balance-val {
+      font-family: var(--display);
+      font-size: 38px;
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: 0.02em;
+      color: var(--gold);
+      margin: 4px 0 8px;
+    }
+    .wallet-submeta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-soft);
+    }
+
+    .streak-track {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin: 14px 0 16px;
+    }
+    .streak-day {
+      background: rgba(8, 11, 18, 0.72);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 8px;
+      text-align: center;
+      transition: all 0.22s ease;
+    }
+    .streak-day.done {
+      border-color: var(--green-border);
+      background: var(--green-soft);
+    }
+    .streak-day.today {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+      box-shadow: 0 0 18px -6px rgba(223, 179, 86, 0.55);
+      transform: translateY(-2px);
+    }
+    .streak-day-lbl {
+      display: block;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+    .streak-day.done .streak-day-lbl { color: var(--green); }
+    .streak-day.today .streak-day-lbl { color: var(--gold); font-weight: 700; }
+
+    .streak-day-amt {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .wallet-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .timer-pill {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--text-soft);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+    }
+
+    /* ========= ОБЩИЕ СЕКЦИИ И КАРТОЧКИ ========= */
     .section {
-      padding: 34px 0;
-      border-bottom: 2px solid var(--border);
+      padding: 36px 0;
     }
 
     .sec-head {
@@ -512,7 +929,7 @@
       align-items: flex-end;
       flex-wrap: wrap;
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 20px;
     }
 
     .sec-kicker {
@@ -520,18 +937,20 @@
       font-family: var(--mono);
       font-size: 11px;
       font-weight: 700;
-      color: var(--red);
+      color: var(--gold);
       text-transform: uppercase;
-      margin-bottom: 2px;
+      letter-spacing: 0.06em;
+      margin-bottom: 3px;
     }
 
     .sec-head h2 {
       font-family: var(--display);
-      font-size: 28px;
+      font-size: 30px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.03em;
       line-height: 1.05;
+      color: #ffffff;
     }
 
     .sec-note {
@@ -539,39 +958,45 @@
       color: var(--text-faint);
     }
 
-    .zine-card {
-      background: var(--card);
-      border: 2px solid var(--border);
-      box-shadow: 5px 5px 0 var(--shadow);
-      padding: 18px 20px;
+    .glass-card {
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-top-color: var(--specular);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: 0 18px 36px -22px rgba(0, 0, 0, 0.85);
     }
 
-    .zine-card-head {
+    .card-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-bottom: 10px;
-      margin-bottom: 14px;
-      border-bottom: 2px solid var(--border);
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
     }
 
-    .zine-card-head h3 {
+    .card-head h3 {
       font-family: var(--display);
       font-size: 20px;
       text-transform: uppercase;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.03em;
     }
 
+    /* ========= НОВОСТИ И ГОСТЕВАЯ ========= */
     .feed-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 24px;
+      gap: 22px;
       align-items: start;
     }
 
     .news-item {
-      padding: 12px 0;
-      border-top: 1px dashed var(--border);
+      padding: 14px 0;
+      border-top: 1px solid var(--border);
     }
     .news-item:first-child {
       padding-top: 0;
@@ -585,265 +1010,283 @@
       font-family: var(--mono);
       font-size: 11px;
       color: var(--text-faint);
-      margin-bottom: 5px;
+      margin-bottom: 6px;
     }
 
     .tag-stamp {
-      background: var(--elevated);
-      color: var(--text);
-      border: 1px solid var(--border-strong);
-      padding: 1px 6px;
+      padding: 2px 8px;
+      border-radius: 6px;
       font-weight: 700;
       text-transform: uppercase;
       font-size: 10px;
+      background: rgba(203, 218, 240, 0.08);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+    .tag-update {
+      background: var(--ice-soft);
+      border-color: var(--ice-border);
+      color: var(--ice);
+    }
+    .tag-event {
+      background: var(--gold-soft);
+      border-color: var(--gold-border);
+      color: var(--gold);
     }
 
     .news-item h4 {
-      font-size: 15px;
+      font-size: 15.5px;
       font-weight: 700;
       margin-bottom: 4px;
+      color: var(--text);
     }
     .news-item p {
       font-size: 13px;
       color: var(--text-soft);
     }
 
-    .gb-form {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding-bottom: 14px;
-      margin-bottom: 14px;
-      border-bottom: 2px solid var(--border);
-    }
-
-    .gb-row-inline {
-      display: flex;
-      gap: 8px;
-      align-items: stretch;
-    }
-
-    .gb-list {
-      max-height: 360px;
-      overflow-y: auto;
-      padding-right: 4px;
-    }
-
-    .gb-entry {
-      background: var(--inset);
-      border: 1.5px solid var(--border);
-      padding: 10px 12px;
-      margin-bottom: 9px;
-    }
-    .gb-entry:last-child {
-      margin-bottom: 0;
-    }
-
-    .gb-entry-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      padding-bottom: 5px;
-      margin-bottom: 6px;
-      border-bottom: 1px dashed var(--border);
-      font-size: 12px;
-    }
-
-    .gb-num {
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--red);
-      margin-right: 6px;
-    }
-
-    .gb-author {
-      font-weight: 700;
-      color: var(--text);
-    }
-
-    .gb-date {
-      font-family: var(--mono);
-      font-size: 10px;
-      color: var(--text-faint);
-    }
-
-    .gb-text {
-      font-size: 13px;
+    /* Расширенное оформление текста и картинок в постах */
+    .news-body {
+      font-size: 13.5px;
+      line-height: 1.65;
       color: var(--text-soft);
       word-break: break-word;
     }
+    .news-body strong {
+      font-weight: 700;
+      color: var(--text);
+    }
+    .news-body em {
+      font-style: italic;
+    }
+    .rt-font-sans { font-family: var(--sans); }
+    .rt-font-mono { font-family: var(--mono); font-size: 0.93em; }
+    .rt-font-display { font-family: var(--display); letter-spacing: 0.03em; font-size: 1.08em; }
+    .rt-font-serif { font-family: Georgia, "Times New Roman", serif; font-size: 1.03em; }
 
-    .tabs {
+    .news-img-wrap {
+      margin-top: 10px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--bg-deep);
+      cursor: zoom-in;
+    }
+    .news-img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 440px;
+      object-fit: contain;
+      transition: transform 0.25s ease;
+    }
+    .news-img.framed {
+      height: 290px;
+      object-fit: cover;
+    }
+    .news-img-wrap:hover .news-img {
+      transform: scale(1.02);
+    }
+
+    /* Панель форматирования постов в админке */
+    .rt-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      background: rgba(5, 7, 11, 0.72);
+      border: 1px solid var(--border-strong);
+      border-bottom: none;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    }
+    .rt-toolbar + textarea.input {
+      border-top-left-radius: 0;
+      border-top-right-radius: 0;
+    }
+    .rt-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 30px;
+      height: 28px;
+      padding: 0 9px;
+      background: rgba(203, 218, 240, 0.07);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .rt-btn:hover {
+      background: rgba(203, 218, 240, 0.16);
+      border-color: var(--specular);
+    }
+    .rt-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--border-strong);
+      margin: 0 2px;
+    }
+    .rt-select {
+      height: 28px;
+      background: var(--bg-deep);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 12px;
+      padding: 0 8px;
+      cursor: pointer;
+    }
+    .rt-swatch {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+      padding: 0;
+    }
+    .rt-swatch:hover {
+      transform: scale(1.16);
+      border-color: #ffffff;
+    }
+    .rt-color-picker {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+    }
+    .img-preview-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      background: rgba(5, 7, 11, 0.65);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    .img-preview-thumb {
+      width: 84px;
+      height: 54px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+    .news-preview-box {
+      padding: 14px 16px;
+      background: rgba(5, 7, 11, 0.65);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+    }
+    .lightbox-modal {
+      width: min(900px, 96vw);
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .lightbox-img {
+      display: block;
+      max-width: 100%;
+      max-height: 76vh;
+      margin: 0 auto;
+      border-radius: var(--radius-sm);
+      object-fit: contain;
+    }
+
+    /* ========= КАДРИРОВАНИЕ ФОТО (ВЫБОР ОБЛАСТИ) ========= */
+    .crop-modal {
+      width: min(760px, 96vw);
+    }
+    .crop-presets {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
+      margin-bottom: 12px;
     }
-
-    .tab-btn {
-      background: var(--card);
-      border: 2px solid var(--border-strong);
-      color: var(--text-soft);
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      padding: 6px 11px;
-      cursor: pointer;
-    }
-    .tab-btn:hover {
-      background: var(--elevated);
-      color: var(--text);
-    }
-    .tab-btn.active {
-      background: var(--text);
-      border-color: var(--text);
-      color: var(--deep);
-    }
-
-    .table-scroll {
-      overflow-x: auto;
-      border: 2px solid var(--border);
-      box-shadow: 5px 5px 0 var(--shadow);
-      background: var(--card);
-    }
-
-    .roles-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
-
-    .roles-table th {
-      text-align: left;
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--text-soft);
-      background: var(--deep);
-      border-bottom: 2px solid var(--border);
-      padding: 11px 14px;
-    }
-
-    .roles-table td {
-      padding: 12px 14px;
-      border-bottom: 1.5px solid #292823;
-      vertical-align: top;
-    }
-
-    .roles-table tr:last-child td {
-      border-bottom: none;
-    }
-
-    .roles-table tbody tr:hover td {
-      background: #20201c;
-    }
-
-    .role-id {
-      display: block;
-      font-family: var(--mono);
-      font-size: 11px;
-      color: var(--text-faint);
-      margin-top: 2px;
-    }
-
-    .price-cell {
-      font-family: var(--mono);
-      font-weight: 700;
-      white-space: nowrap;
-      color: var(--green);
-    }
-
-    .loadout-wrap {
+    .crop-stage-wrap {
+      background: var(--bg-deep);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 12px;
       display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
     }
-
-    .item-tag {
-      font-family: var(--mono);
-      font-size: 11px;
-      background: var(--deep);
-      color: var(--text-soft);
-      border: 1px solid var(--border);
-      padding: 1px 6px;
+    .crop-stage {
+      position: relative;
+      display: inline-block;
+      line-height: 0;
+      max-width: 100%;
+      overflow: hidden;
+      border-radius: 6px;
     }
-
-    .rules-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      border-top: 2px solid var(--border);
-      border-left: 2px solid var(--border);
-      background: var(--card);
-      box-shadow: 5px 5px 0 var(--shadow);
-      list-style: none;
-    }
-
-    .rules-grid li {
-      display: grid;
-      grid-template-columns: 36px 1fr;
-      gap: 10px;
-      padding: 16px 18px;
-      border-right: 2px solid var(--border);
-      border-bottom: 2px solid var(--border);
-    }
-
-    .rule-idx {
-      font-family: var(--display);
-      font-size: 24px;
-      font-weight: 700;
-      line-height: 1;
-      color: var(--red);
-    }
-
-    .rules-grid strong {
+    .crop-stage img {
       display: block;
-      font-size: 14px;
-      margin-bottom: 3px;
+      max-width: 100%;
+      max-height: 54vh;
+      width: auto;
+      height: auto;
+      pointer-events: none;
+      user-select: none;
     }
-
-    .rules-grid p {
-      font-size: 13px;
-      color: var(--text-soft);
+    .crop-box {
+      position: absolute;
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 0 9999px rgba(4, 6, 10, 0.7);
+      cursor: move;
+      touch-action: none;
     }
-
-    .apps-grid {
-      display: grid;
-      grid-template-columns: 1.1fr 0.9fr;
-      gap: 24px;
-      align-items: start;
+    .crop-grid-v1,
+    .crop-grid-v2,
+    .crop-grid-h1,
+    .crop-grid-h2 {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.22);
+      pointer-events: none;
     }
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
+    .crop-grid-v1 { left: 33.33%; top: 0; bottom: 0; width: 1px; }
+    .crop-grid-v2 { left: 66.66%; top: 0; bottom: 0; width: 1px; }
+    .crop-grid-h1 { top: 33.33%; left: 0; right: 0; height: 1px; }
+    .crop-grid-h2 { top: 66.66%; left: 0; right: 0; height: 1px; }
+    .crop-handle {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      background: var(--gold);
+      border: 2px solid #0b0e14;
+      border-radius: 4px;
+      touch-action: none;
     }
-
-    .form-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .guest-prompt {
-      background: var(--card);
-      border: 2px solid var(--border);
-      box-shadow: 5px 5px 0 var(--shadow);
-      padding: 18px 20px;
+    .crop-handle.nw { left: -8px; top: -8px; cursor: nwse-resize; }
+    .crop-handle.ne { right: -8px; top: -8px; cursor: nesw-resize; }
+    .crop-handle.sw { left: -8px; bottom: -8px; cursor: nesw-resize; }
+    .crop-handle.se { right: -8px; bottom: -8px; cursor: nwse-resize; }
+    .crop-info-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 8px;
+      margin-top: 10px;
+      font-family: var(--mono);
+      font-size: 11px;
       color: var(--text-soft);
     }
 
     .app-card {
-      padding: 12px 0;
+      padding: 13px 0;
       border-top: 1px dashed var(--border);
     }
     .app-card:first-child {
@@ -857,7 +1300,7 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
-      margin-bottom: 4px;
+      margin-bottom: 5px;
     }
 
     .st {
@@ -865,18 +1308,20 @@
       font-size: 10px;
       font-weight: 700;
       text-transform: uppercase;
-      padding: 2px 7px;
-      border: 1.5px solid transparent;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid transparent;
     }
-    .st-pending { background: #2c2411; border-color: #6b5622; color: #f0cc75; }
-    .st-approved { background: #15291c; border-color: #2f613f; color: #7ee29a; }
-    .st-rejected { background: #2d1716; border-color: #6e2d29; color: #f29892; }
+    .st-pending { background: var(--gold-soft); border-color: var(--gold-border); color: var(--gold); }
+    .st-approved { background: var(--green-soft); border-color: var(--green-border); color: var(--green); }
+    .st-rejected { background: var(--red-soft); border-color: var(--red-border); color: #ff99a3; }
 
     .admin-box {
-      background: var(--card);
-      border: 2px solid var(--border-strong);
-      box-shadow: 6px 6px 0 var(--red);
-      padding: 20px;
+      background: linear-gradient(155deg, rgba(16, 22, 34, 0.92), rgba(10, 14, 22, 0.95));
+      border: 1px solid var(--red-border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: 0 24px 50px -24px rgba(0, 0, 0, 0.92);
     }
 
     .admin-top {
@@ -885,16 +1330,22 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
-      padding-bottom: 14px;
-      margin-bottom: 18px;
-      border-bottom: 2px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
     }
 
     .admin-subform {
-      padding: 14px;
-      background: var(--inset);
-      border: 2px solid var(--border);
+      padding: 16px;
+      background: var(--glass-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
       margin-bottom: 16px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .admin-subform.editing {
+      border-color: var(--gold-border);
+      box-shadow: 0 0 0 1px var(--gold-soft), 0 10px 26px -14px rgba(223, 179, 86, 0.45);
     }
 
     .toolbar {
@@ -902,15 +1353,17 @@
       flex-wrap: wrap;
       gap: 8px;
       margin-bottom: 14px;
+      align-items: center;
     }
 
     .code-out {
-      background: var(--deep);
-      color: #d6d2c7;
-      border: 2px solid var(--border);
-      padding: 12px 14px;
+      background: var(--bg-deep);
+      color: #c8d5e8;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
       overflow-x: auto;
-      line-height: 1.55;
+      line-height: 1.6;
       margin-top: 10px;
     }
 
@@ -918,7 +1371,7 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-size: 13px;
+      font-size: 13.5px;
       font-weight: 600;
       cursor: pointer;
     }
@@ -927,12 +1380,15 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: 8px;
+      margin-top: 10px;
       align-items: center;
     }
 
+    /* ========= ФУТЕР ========= */
     .footer {
-      padding: 22px 0 32px;
+      margin-top: 24px;
+      border-top: 1px solid var(--border);
+      padding: 24px 0 36px;
       font-family: var(--mono);
       font-size: 11px;
       color: var(--text-faint);
@@ -941,14 +1397,17 @@
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 12px;
     }
 
+    /* ========= МОДАЛКИ И ЧЕК ========= */
     .modal-bg {
       position: fixed;
       inset: 0;
-      z-index: 100;
-      background: rgba(5, 5, 4, 0.78);
+      z-index: 120;
+      background: rgba(4, 6, 10, 0.8);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -956,55 +1415,68 @@
     }
 
     .modal {
-      width: min(440px, 100%);
-      background: var(--card);
-      border: 2px solid var(--border-strong);
-      box-shadow: 7px 7px 0 var(--shadow);
+      width: min(480px, 100%);
+      background: var(--glass-strong);
+      border: 1px solid var(--border-strong);
+      border-top-color: var(--specular);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 28px 60px -20px rgba(0, 0, 0, 0.95);
+      overflow: hidden;
+      animation: modalSlide 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .modal-head {
-      background: var(--deep);
-      color: var(--text);
-      border-bottom: 2px solid var(--border);
-      padding: 10px 14px;
+      background: rgba(8, 11, 18, 0.9);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
     .modal-head h3 {
       font-family: var(--display);
-      font-size: 18px;
+      font-size: 19px;
       text-transform: uppercase;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.04em;
     }
 
     .close-x {
-      background: var(--red);
-      border: 1.5px solid var(--shadow);
-      color: #ffffff;
-      width: 26px;
-      height: 26px;
-      font-size: 16px;
-      font-weight: 700;
+      background: rgba(203, 218, 240, 0.08);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-soft);
+      width: 30px;
+      height: 30px;
+      font-size: 18px;
       cursor: pointer;
-      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+    .close-x:hover {
+      background: var(--red-soft);
+      border-color: var(--red-border);
+      color: #ffffff;
     }
 
     .modal-body {
-      padding: 18px;
+      padding: 20px;
     }
 
     .kv-list {
-      border: 2px solid var(--border);
-      background: var(--deep);
-      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--glass-inset);
+      margin-bottom: 16px;
+      overflow: hidden;
     }
     .kv-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      padding: 9px 12px;
+      padding: 10px 14px;
       border-bottom: 1px dashed var(--border);
       font-size: 13px;
     }
@@ -1015,57 +1487,163 @@
       color: var(--text-soft);
     }
 
+    /* Стили электронного чека */
+    .receipt-paper {
+      position: relative;
+      background: linear-gradient(180deg, rgba(16, 22, 34, 0.98), rgba(10, 14, 22, 0.98));
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .receipt-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px dashed var(--border-strong);
+    }
+    .receipt-code {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: 0.05em;
+    }
+    .receipt-stamp {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--green);
+      border: 2px solid var(--green);
+      background: var(--green-soft);
+      padding: 3px 9px;
+      border-radius: 6px;
+      animation: stampPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .receipt-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 0;
+      font-size: 13px;
+    }
+    .receipt-row span {
+      color: var(--text-soft);
+    }
+    .receipt-row strong {
+      font-family: var(--mono);
+      color: var(--text);
+      text-align: right;
+    }
+    .receipt-total {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-strong);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+    }
+    .receipt-total strong {
+      font-size: 17px;
+      color: var(--gold);
+    }
+
+    .tg-hint-box {
+      background: var(--ice-soft);
+      border: 1px solid var(--ice-border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: var(--text);
+      margin-bottom: 14px;
+    }
+
+    .receipts-history-list {
+      max-height: 380px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
     .err-text {
       font-size: 12px;
       font-weight: 600;
-      color: #f29892;
+      color: #ff99a3;
       min-height: 16px;
     }
 
+    /* Уведомления (Тосты) */
     .toast-wrap {
       position: fixed;
-      right: 16px;
-      bottom: 16px;
+      right: 18px;
+      bottom: 18px;
       z-index: 200;
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
     .toast {
-      background: var(--deep);
+      background: rgba(13, 18, 28, 0.96);
       color: var(--text);
-      border: 2px solid var(--border-strong);
-      border-left: 5px solid var(--red);
-      box-shadow: 4px 4px 0 var(--shadow);
-      padding: 10px 15px;
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--gold);
+      border-radius: var(--radius-sm);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.7);
+      padding: 11px 16px;
       font-family: var(--mono);
       font-size: 12px;
+      animation: toastIn 0.22s ease;
+    }
+
+    /* ========= АДАПТИВНОСТЬ ========= */
+    @media (max-width: 960px) {
+      .roles-grid,
+      .steps-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .wallet-grid {
+        grid-template-columns: 1fr;
+      }
+      .streak-track {
+        grid-template-columns: repeat(3, 1fr);
+      }
     }
 
     @media (max-width: 840px) {
-      .overview-grid,
+      .hero-grid,
       .feed-grid,
       .apps-grid,
-      .rules-grid,
-      .form-grid {
+      .form-grid,
+      .roles-grid,
+      .steps-grid {
         grid-template-columns: 1fr;
       }
 
       .burger {
-        display: inline-block;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
       }
 
       .nav-menu {
         display: none;
         position: absolute;
-        top: 58px;
+        top: 66px;
         left: 0;
         right: 0;
-        background: #161613;
-        border-bottom: 2px solid var(--border);
+        background: rgba(11, 15, 23, 0.98);
+        border-bottom: 1px solid var(--border-strong);
         flex-direction: column;
         align-items: stretch;
-        padding: 10px 4%;
+        padding: 12px 4%;
         gap: 4px;
       }
       .nav-menu.open {
@@ -1079,29 +1657,53 @@
 </head>
 <body>
 
+  <!-- Фоновый снег -->
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
   <div id="file-warn-bar" class="warn-bar hidden">
-    Файл открыт с диска (<code>file://</code>). Регистрация и вход Firebase работают после загрузки <code>index.html</code> на GitHub Pages (по <code>https://</code>).
+    Файл открыт с диска (<code>file://</code>). Регистрация и вход Firebase работают после загрузки <code>index.html</code> на хостинг или GitHub Pages (по <code>https://</code>).
   </div>
 
-  <!-- НАВИГАЦИЯ -->
+  <!-- ВЕРХНЯЯ НАВИГАЦИЯ -->
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <div style="display:flex; align-items:center; gap:20px;">
+      <div style="display:flex; align-items:center; gap:18px;">
         <a href="#top" class="brand">
+          <span class="brand-emblem" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <polygon points="12,1.5 13.1,4 15.8,4.2 13.7,5.9 14.3,8.5 12,7.1 9.7,8.5 10.3,5.9 8.2,4.2 10.9,4" fill="#dfb356"></polygon>
+              <polygon points="12,6.2 7.2,12.2 16.8,12.2" fill="#38c993"></polygon>
+              <polygon points="12,10.2 5.6,16.8 18.4,16.8" fill="#2fb483"></polygon>
+              <polygon points="12,14.2 4.2,20.5 19.8,20.5" fill="#25976d"></polygon>
+              <rect x="10.4" y="20.4" width="3.2" height="2.6" rx="0.6" fill="#8b5a3c"></rect>
+              <circle cx="10.2" cy="14.6" r="0.9" fill="#e04656"></circle>
+              <circle cx="14.1" cy="18.1" r="0.9" fill="#dfb356"></circle>
+              <circle cx="9.2" cy="18.6" r="0.85" fill="#8ecae6"></circle>
+            </svg>
+          </span>
           <span class="brand-main">RP ДЕРЕВНЯ</span>
           <span class="brand-stamp">BY ЛЕТОВ</span>
         </a>
 
         <nav id="nav-menu" class="nav-menu">
-          <a href="#feed">Лента и гостевая</a>
+          <a href="#start">Старт</a>
+          <a href="#wallet">Бонус LD</a>
+          <a href="#feed">Лента</a>
           <a href="#roles">Роли</a>
-          <a href="#rules">Правила</a>
+          <a href="#faq">FAQ</a>
           <a href="#applications">Заявки</a>
           <a href="#sec-admin" id="nav-admin-link" class="admin-link hidden">Админка</a>
         </nav>
       </div>
 
       <div class="top-right">
+        <button type="button" id="btn-snow-toggle" class="snow-toggle-btn" title="Включить / выключить снег" aria-label="Переключить снег">❄</button>
+
+        <button type="button" id="nav-wallet-btn" class="wallet-chip hidden" title="Баланс и ежедневный бонус LD">
+          <span id="nav-wallet-dot" class="wallet-dot hidden"></span>
+          <span id="nav-wallet-text">0 LD</span>
+        </button>
+
         <button type="button" id="nav-status-btn" class="status-chip" title="Как подключиться">
           <span id="nav-dot" class="dot dot-wait"></span>
           <span id="nav-online-text">...</span>
@@ -1117,48 +1719,83 @@
         <button type="button" id="burger-btn" class="burger" aria-label="Меню">☰</button>
       </div>
     </div>
+
+    <!-- Сдержанная гирлянда -->
+    <div class="garland" aria-hidden="true">
+      <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+      <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+      <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+      <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+      <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+    </div>
   </header>
 
   <main id="top">
-    <!-- ПОСТЕР-ШАПКА + ЧЁРНЫЙ ТЕЛЕТАЙП СТАТУСА -->
-    <section class="overview">
-      <div class="wrap overview-grid">
+    <!-- HERO СЕКЦИЯ -->
+    <section class="hero reveal">
+      <div class="wrap hero-grid">
         <div>
-          <div class="issue-line">GOREBOX 27 • DEDICATED RP SERVER • FISHNET</div>
-          <h1>RP ДЕРЕВНЯ <span class="slash-author">/ BY ЛЕТОВ</span></h1>
-          <p class="overview-desc">
-            Ролевой сервер в GoreBox 27. Голосовой чат Vivox, экономика в LD, открытые роли, правила и заявки на одном сайте.
-          </p>
-          <div class="overview-actions">
-            <button type="button" id="btn-connect-main" class="btn btn-primary">Подключиться к серверу</button>
-            <a href="#applications" class="btn">Подать заявку</a>
+          <div class="badge-row">
+            <span class="tech-pill festive">ЗИМНИЙ СЕЗОН</span>
+            <span class="tech-pill ice">GOREBOX 27</span>
+            <span class="tech-pill">FISHNET</span>
+            <span class="tech-pill">LD &amp; GB$</span>
           </div>
-          <div class="tech-strip">
-            <span class="tech-pill">UDP ПОРТ <span id="hdr-port">7777</span></span>
-            <span class="tech-pill">VIVOX VOICE</span>
-            <span class="tech-pill">ВАЛЮТА: LD</span>
+
+          <div class="hero-title-wrap">
+            <svg class="hero-tree-icon" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <polygon points="18,2 19.8,6 24,6.4 20.8,9.1 21.8,13.2 18,11 14.2,13.2 15.2,9.1 12,6.4 16.2,6" fill="#dfb356"></polygon>
+              <polygon points="18,9.5 10.5,18.5 25.5,18.5" fill="#38c993"></polygon>
+              <polygon points="18,15.5 8,25.5 28,25.5" fill="#2db181"></polygon>
+              <polygon points="18,21.5 6,31.2 30,31.2" fill="#239169"></polygon>
+              <rect x="15.5" y="31" width="5" height="3.8" rx="1" fill="#8b5a3c"></rect>
+              <circle cx="15.4" cy="16.4" r="1.25" fill="#e04656"></circle>
+              <circle cx="21" cy="22.4" r="1.3" fill="#dfb356"></circle>
+              <circle cx="13.5" cy="28.2" r="1.3" fill="#8ecae6"></circle>
+              <circle cx="22.5" cy="28.5" r="1.25" fill="#e04656"></circle>
+            </svg>
+            <h1>RP ДЕРЕВНЯ <span class="slash-author">/ BY ЛЕТОВ</span></h1>
+          </div>
+
+          <p class="hero-desc">
+            Ролевой сервер в GoreBox 27 в строгой зимней атмосфере. Ежедневное начисление LD с удвоением, покупка ролей прямо на сайте с выдачей чека, каталог профессий и заявки.
+          </p>
+
+          <div class="hero-actions">
+            <button type="button" id="btn-connect-main" class="btn btn-primary">Подключиться к серверу</button>
+            <a href="#wallet" class="btn btn-gold">Ежедневный бонус LD</a>
+            <button type="button" id="btn-copy-hero" class="btn btn-ghost">Скопировать название</button>
           </div>
         </div>
 
+        <!-- Карточка живого мониторинга -->
         <div class="server-panel">
           <div class="server-panel-top">
             <span class="status-label">
               <span id="srv-dot" class="dot dot-wait"></span>
               <span id="srv-status-text">ПРОВЕРКА...</span>
             </span>
-            <button type="button" id="btn-refresh" class="refresh-inv">ОБНОВИТЬ</button>
+            <button type="button" id="btn-refresh" class="btn btn-sm">Обновить</button>
           </div>
 
           <div class="srv-title" id="srv-name">RP В ДЕРЕВНЕ / BY ЛЕТОВ</div>
 
           <div class="srv-meta-grid">
-            <div>
+            <div class="meta-tile">
               <span class="meta-k">Игроки</span>
               <span id="srv-players" class="meta-v">0 / 16</span>
             </div>
-            <div>
+            <div class="meta-tile">
               <span class="meta-k">Карта</span>
               <span id="srv-map" class="meta-v">home to village</span>
+            </div>
+            <div class="meta-tile">
+              <span class="meta-k">UDP Порт</span>
+              <span id="hdr-port" class="meta-v">7777</span>
+            </div>
+            <div class="meta-tile">
+              <span class="meta-k">Доступ</span>
+              <span id="srv-access" class="meta-v">Свободный</span>
             </div>
           </div>
 
@@ -1174,37 +1811,116 @@
       </div>
     </section>
 
-    <!-- НОВОСТИ И ГОСТЕВАЯ КНИГА -->
-    <section id="feed" class="section">
+    <!-- БЫСТРЫЙ СТАРТ ЗА 3 ШАГА -->
+    <section id="start" class="steps-section reveal">
+      <div class="wrap">
+        <div class="steps-grid">
+          <div class="step-card">
+            <div class="step-num">01</div>
+            <div>
+              <h3>Запусти GoreBox 27</h3>
+              <p>Открой игру и перейди в раздел <strong>Multiplayer → Server List</strong>.</p>
+            </div>
+          </div>
+          <div class="step-card">
+            <div class="step-num">02</div>
+            <div>
+              <h3>Найди нашу деревню</h3>
+              <p>Вставь в поиск название <strong>«RP В ДЕРЕВНЕ / BY ЛЕТОВ»</strong> или открой ServerLink.</p>
+            </div>
+          </div>
+          <div class="step-card">
+            <div class="step-num">03</div>
+            <div>
+              <h3>Забери бонус и купи роль</h3>
+              <p>Собирай удваивающиеся LD каждый день, оплачивай роль на сайте и скидывай чек в <strong>@RelsiVagonetki</strong>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ЕЖЕДНЕВНЫЙ БОНУС LD И КОШЕЛЁК -->
+    <section id="wallet" class="section reveal">
       <div class="wrap">
         <div class="sec-head">
           <div>
-            <span class="sec-kicker">01 / Лента деревни</span>
+            <span class="sec-kicker">01 / Внутрисайтовая валюта</span>
+            <h2>Ежедневный бонус LD</h2>
+          </div>
+          <span class="sec-note">Награда удваивается каждый день подряд: 25 → 50 → 100 → 200 → 400...</span>
+        </div>
+
+        <div class="wallet-panel">
+          <div class="wallet-grid">
+            <div class="wallet-balance-box">
+              <span class="meta-k">Ваш баланс на сайте</span>
+              <div id="wallet-balance-val" class="wallet-balance-val">0 LD</div>
+              <div class="wallet-submeta">
+                <span>Серия дней: <strong id="wallet-streak-val" style="color:var(--text);">0</strong></span>
+                <span>•</span>
+                <span>Сегодня: <strong id="wallet-next-val" style="color:var(--green);">+25 LD</strong></span>
+              </div>
+              <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" id="btn-my-receipts" class="btn btn-sm hidden">Мои чеки (<span id="my-receipts-count">0</span>)</button>
+                <a href="#roles" class="btn btn-ghost btn-sm">К выбору ролей →</a>
+              </div>
+            </div>
+
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <strong style="font-size:14px; letter-spacing:0.02em;">Прогрессия удвоения награды</strong>
+                <span class="sec-note">Пропуск дня сбрасывает серию до 25 LD</span>
+              </div>
+
+              <div id="streak-track" class="streak-track"></div>
+
+              <div class="wallet-actions">
+                <button type="button" id="btn-claim-daily" class="btn btn-gold">Забрать +25 LD</button>
+                <button type="button" id="btn-wallet-login" class="btn btn-primary hidden">Войти, чтобы забрать LD</button>
+                <span id="daily-timer" class="timer-pill hidden">До следующего бонуса: --:--:--</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- НОВОСТИ И ГОСТЕВАЯ КНИГА -->
+    <section id="feed" class="section reveal">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <span class="sec-kicker">02 / Лента деревни</span>
             <h2>Новости и гостевая книга</h2>
           </div>
         </div>
 
         <div class="feed-grid">
-          <div class="zine-card">
-            <div class="zine-card-head">
+          <div class="glass-card">
+            <div class="card-head">
               <h3>Новости</h3>
               <span class="sec-note">Обновления сервера</span>
             </div>
             <div id="news-list"></div>
           </div>
 
-          <div class="zine-card">
-            <div class="zine-card-head">
+          <div class="glass-card">
+            <div class="card-head">
               <h3>Гостевая книга</h3>
               <span class="sec-note">Открыта для всех</span>
             </div>
 
             <form id="gb-form" class="gb-form">
               <div class="gb-row-inline">
-                <input type="text" id="gb-nick" class="input" placeholder="Ваш ник" required maxlength="30" style="max-width: 210px;">
+                <input type="text" id="gb-nick" class="input" placeholder="Ваш ник" required maxlength="30" style="max-width: 220px;">
                 <button type="submit" class="btn btn-primary btn-sm">Написать</button>
               </div>
               <textarea id="gb-text" class="input" rows="2" placeholder="Сообщение в гостевую..." required maxlength="400"></textarea>
+              <div class="gb-meta-bar">
+                <span>Ник запоминается автоматически</span>
+                <span id="gb-char-count">0 / 400</span>
+              </div>
             </form>
 
             <div id="gb-list" class="gb-list"></div>
@@ -1214,30 +1930,47 @@
     </section>
 
     <!-- РОЛИ -->
-    <section id="roles" class="section">
+    <section id="roles" class="section reveal">
       <div class="wrap">
         <div class="sec-head">
           <div>
-            <span class="sec-kicker">02 / Каталог профессий</span>
+            <span class="sec-kicker">03 / Каталог профессий</span>
             <h2>Роли (roles.gbroles)</h2>
           </div>
+          <span class="sec-note">Оплатите роль в LD на сайте и отправьте чек в Telegram @RelsiVagonetki</span>
+        </div>
+
+        <div class="roles-controls">
           <div id="role-filters" class="tabs">
             <button type="button" class="tab-btn active" data-rf="all">Все</button>
             <button type="button" class="tab-btn" data-rf="Жители">Жители</button>
             <button type="button" class="tab-btn" data-rf="Власть">Власть</button>
             <button type="button" class="tab-btn" data-rf="Криминал">Криминал</button>
           </div>
+
+          <div class="roles-tools-right">
+            <input type="search" id="role-search" class="input" placeholder="Поиск роли или предмета..." style="width:220px; padding:7px 11px;">
+            <div class="tabs">
+              <button type="button" class="tab-btn active" data-rview="cards">Карточки</button>
+              <button type="button" class="tab-btn" data-rview="table">Таблица</button>
+            </div>
+          </div>
         </div>
 
-        <div class="table-scroll">
+        <!-- Карточки ролей -->
+        <div id="roles-cards-wrap" class="roles-grid"></div>
+
+        <!-- Таблица ролей -->
+        <div id="roles-table-wrap" class="table-scroll hidden">
           <table class="roles-table">
             <thead>
               <tr>
                 <th>Роль</th>
                 <th>Группа</th>
-                <th>Цена (LD)</th>
+                <th>Цена (LD / GB$)</th>
                 <th>Снаряжение</th>
                 <th>Описание</th>
+                <th>Действие</th>
               </tr>
             </thead>
             <tbody id="roles-tbody"></tbody>
@@ -1246,83 +1979,60 @@
       </div>
     </section>
 
-    <!-- ПРАВИЛА -->
-    <section id="rules" class="section">
+    <!-- FAQ -->
+    <section id="faq" class="section reveal">
       <div class="wrap">
         <div class="sec-head">
           <div>
-            <span class="sec-kicker">03 / Свод правил</span>
-            <h2>Правила RP</h2>
+            <span class="sec-kicker">04 / Помощь игрокам</span>
+            <h2>Частые вопросы (FAQ)</h2>
           </div>
-          <span class="sec-note">Обязательны для всех игроков сервера</span>
         </div>
 
-        <ol class="rules-grid">
-          <li>
-            <span class="rule-idx">01</span>
-            <div>
-              <strong>RDM и VDM</strong>
-              <p>Не убивайте игроков и не давите транспортом без понятной RP-причины.</p>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary>Как работает ежедневный бонус LD и покупка ролей?</summary>
+            <div class="faq-body">
+              Авторизованные пользователи каждый день получают бесплатные <strong>LD</strong> прямо на сайте. В первый день даётся <strong>25 LD</strong>, на второй день подряд — <strong>50 LD</strong>, на третий — <strong>100 LD</strong>, затем <strong>200 LD</strong> и так далее с удвоением. Накопленные LD можно потратить на оплату роли в каталоге: после покупки вы получите электронный чек, который нужно отправить в Telegram <a href="https://t.me/RelsiVagonetki" target="_blank" rel="noopener">@RelsiVagonetki</a> для выдачи роли. Также у ролей может быть указана альтернативная стоимость в <strong>GB$</strong>.
             </div>
-          </li>
-          <li>
-            <span class="rule-idx">02</span>
-            <div>
-              <strong>NLR (Новая жизнь)</strong>
-              <p>После смерти персонаж забывает обстоятельства гибели и не возвращается на место смерти 10 минут.</p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Как попасть в Whitelist или подать жалобу на игрока?</summary>
+            <div class="faq-body">
+              Войдите в свой аккаунт на сайте (или зарегистрируйтесь за 10 секунд), перейдите в раздел <strong>«Заявки»</strong> ниже и выберите нужный тип обращения: заявка на роль, Whitelist, жалоба или апелляция бана. Статус заявки и ответ администратора появятся прямо в вашем личном списке.
             </div>
-          </li>
-          <li>
-            <span class="rule-idx">03</span>
-            <div>
-              <strong>FearRP</strong>
-              <p>Если на вас направлено оружие — отыгрывайте страх за жизнь и не бросайтесь с кулаками.</p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Что делать, если сервер не отображается в списке GoreBox 27?</summary>
+            <div class="faq-body">
+              Нажмите кнопку <strong>«Обновить»</strong> в блоке мониторинга вверху страницы. Если статус <strong>ОФЛАЙН</strong> — сервер временно перезагружается или на техработах. Если <strong>ОНЛАЙН</strong>, скопируйте точное название кнопкой «Скопировать название» и проверьте, что в фильтрах игры выбран корректный регион.
             </div>
-          </li>
-          <li>
-            <span class="rule-idx">04</span>
-            <div>
-              <strong>MetaGaming и PowerGaming</strong>
-              <p>Не переносите информацию из Discord в игру и не отыгрывайте нереалистичные действия.</p>
-            </div>
-          </li>
-          <li>
-            <span class="rule-idx">05</span>
-            <div>
-              <strong>Голосовой чат (Vivox)</strong>
-              <p>Без саундпадов, криков в микрофон, спама и оскорблений вне RP.</p>
-            </div>
-          </li>
-          <li>
-            <span class="rule-idx">06</span>
-            <div>
-              <strong>Отыгрыш роли</strong>
-              <p>Придерживайтесь своей выбранной профессии и её обязанностей.</p>
-            </div>
-          </li>
-        </ol>
+          </details>
+        </div>
       </div>
     </section>
 
     <!-- ЗАЯВКИ -->
-    <section id="applications" class="section">
+    <section id="applications" class="section reveal">
       <div class="wrap">
         <div class="sec-head">
           <div>
-            <span class="sec-kicker">04 / Подача анкет</span>
+            <span class="sec-kicker">05 / Подача анкет</span>
             <h2>Заявки</h2>
           </div>
           <span class="sec-note">Получение роли, Whitelist, жалоба или апелляция</span>
         </div>
 
         <div id="apps-guest-msg" class="guest-prompt">
-          <span>Войдите в аккаунт или зарегистрируйтесь, чтобы отправить заявку и видеть её статус.</span>
+          <span>Войдите в аккаунт или зарегистрируйтесь, чтобы отправить заявку и отслеживать её статус.</span>
           <button type="button" id="btn-open-auth-apps" class="btn btn-primary btn-sm">Войти / Регистрация</button>
         </div>
 
         <div id="apps-user-area" class="apps-grid hidden">
-          <form id="app-form" class="zine-card form-stack">
-            <div class="zine-card-head" style="margin-bottom:2px;">
+          <form id="app-form" class="glass-card form-stack">
+            <div class="card-head" style="margin-bottom:2px;">
               <h3>Новая заявка</h3>
             </div>
 
@@ -1352,7 +2062,7 @@
               </label>
 
               <label class="field">
-                Контакт (Discord / Telegram / Steam)
+                Контакт (Telegram / Discord / Steam)
                 <input type="text" id="app-contact" class="input" required maxlength="60" placeholder="@username">
               </label>
             </div>
@@ -1367,8 +2077,8 @@
             </div>
           </form>
 
-          <div class="zine-card">
-            <div class="zine-card-head">
+          <div class="glass-card">
+            <div class="card-head">
               <h3>Мои заявки</h3>
             </div>
             <div id="my-apps-list"></div>
@@ -1383,12 +2093,13 @@
         <div class="admin-box">
           <div class="admin-top">
             <div>
-              <span class="sec-kicker">05 / Панель управления</span>
-              <h2 style="font-family:var(--display); font-size:26px; text-transform:uppercase;">Админка</h2>
+              <span class="sec-kicker">06 / Панель управления</span>
+              <h2 style="font-family:var(--display); font-size:28px; text-transform:uppercase;">Админка</h2>
             </div>
             <div class="tabs">
               <button type="button" class="tab-btn active" data-atab="server">Сервер</button>
               <button type="button" class="tab-btn" data-atab="apps">Заявки</button>
+              <button type="button" class="tab-btn" data-atab="receipts">Чеки</button>
               <button type="button" class="tab-btn" data-atab="roles">Роли и .gbroles</button>
               <button type="button" class="tab-btn" data-atab="news">Новости</button>
               <button type="button" class="tab-btn" data-atab="configs">Конфиги / .bat</button>
@@ -1460,6 +2171,15 @@
             <div id="adm-apps-list"></div>
           </div>
 
+          <!-- Вкладка: Чеки -->
+          <div id="atab-receipts" class="apane hidden">
+            <div class="toolbar">
+              <input type="search" id="adm-receipt-search" class="input" style="max-width:300px;" placeholder="Поиск по коду чека или нику...">
+              <button type="button" id="btn-refresh-receipts" class="btn btn-sm">Обновить список</button>
+            </div>
+            <div id="adm-receipts-list"></div>
+          </div>
+
           <!-- Вкладка: Роли -->
           <div id="atab-roles" class="apane hidden">
             <div class="toolbar">
@@ -1473,7 +2193,10 @@
             </div>
 
             <form id="adm-role-form" class="form-stack admin-subform">
-              <div style="font-weight:700; font-size:13px; text-transform:uppercase;">Добавить роль</div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div id="adm-role-form-title" style="font-weight:700; font-size:13px; text-transform:uppercase;">Добавить роль</div>
+                <span id="adm-role-edit-hint" class="sec-note hidden" style="color:var(--gold);">Режим редактирования</span>
+              </div>
               <div class="form-grid">
                 <label class="field">ID (латиница)<input id="r-id" class="input" placeholder="hunter" required></label>
                 <label class="field">Название<input id="r-name" class="input" placeholder="Охотник" required></label>
@@ -1485,12 +2208,14 @@
                     <option value="Криминал">Криминал</option>
                   </select>
                 </label>
-                <label class="field">Цена (LD)<input id="r-price" type="number" value="0" class="input"></label>
-                <label class="field">Описание<input id="r-desc" class="input" required></label>
+                <label class="field">Цена (LD)<input id="r-price" type="number" min="0" value="0" class="input"></label>
+                <label class="field">Цена (GB$)<input id="r-price-gb" type="number" min="0" value="0" class="input" placeholder="0 (если нет)"></label>
                 <label class="field">Снаряжение (через запятую)<input id="r-loadout" class="input" placeholder="Ружьё, Нож, Фонарик"></label>
               </div>
-              <div>
-                <button type="submit" class="btn btn-primary btn-sm">Добавить</button>
+              <label class="field">Описание<input id="r-desc" class="input" required></label>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="submit" id="r-submit-btn" class="btn btn-primary btn-sm">Добавить</button>
+                <button type="button" id="r-cancel-edit" class="btn btn-ghost btn-sm hidden">Отмена</button>
               </div>
             </form>
 
@@ -1500,9 +2225,13 @@
           <!-- Вкладка: Новости -->
           <div id="atab-news" class="apane hidden">
             <form id="adm-news-form" class="form-stack admin-subform">
-              <div style="font-weight:700; font-size:13px; text-transform:uppercase;">Добавить новость</div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div id="adm-news-form-title" style="font-weight:700; font-size:13px; text-transform:uppercase;">Добавить новость</div>
+                <span id="adm-news-edit-hint" class="sec-note hidden" style="color:var(--gold);">Режим редактирования</span>
+              </div>
+
               <div class="form-grid">
-                <label class="field">Заголовок<input id="n-title" class="input" required></label>
+                <label class="field">Заголовок<input id="n-title" class="input" required maxlength="200" placeholder="Заголовок поста..."></label>
                 <label class="field">
                   Раздел
                   <select id="n-tag" class="input">
@@ -1512,9 +2241,64 @@
                   </select>
                 </label>
               </div>
-              <label class="field">Текст<textarea id="n-body" class="input" rows="3" required></textarea></label>
-              <div>
-                <button type="submit" class="btn btn-primary btn-sm">Опубликовать</button>
+
+              <div class="field">
+                Картинка (ссылка или файл с устройства)
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <input type="url" id="n-img-url" class="input" style="flex:1; min-width:200px;" placeholder="https://... (или загрузите файл справа)">
+                  <label class="btn btn-sm">
+                    Загрузить фото
+                    <input type="file" id="n-img-file" accept="image/*" style="display:none;">
+                  </label>
+                  <button type="button" id="n-img-clear" class="btn btn-ghost btn-sm hidden">Убрать фото</button>
+                </div>
+              </div>
+
+              <div id="n-img-preview-wrap" class="img-preview-box hidden">
+                <img id="n-img-preview" class="img-preview-thumb" alt="Предпросмотр фото">
+                <div style="min-width:0; flex:1;">
+                  <div style="font-size:12.5px; font-weight:600; color:var(--text);">Изображение прикреплено</div>
+                  <div id="n-img-info" class="sec-note" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></div>
+                </div>
+                <button type="button" id="n-img-crop-btn" class="btn btn-gold btn-sm">Выбрать область</button>
+              </div>
+
+              <div class="field">
+                Текст поста (выделите фрагмент и выберите стиль)
+                <div>
+                  <div class="rt-toolbar" id="rt-toolbar">
+                    <button type="button" class="rt-btn" data-rt="bold" title="Жирный шрифт"><strong>B</strong></button>
+                    <button type="button" class="rt-btn" data-rt="italic" title="Курсив"><em>I</em></button>
+                    <span class="rt-sep"></span>
+                    <select id="rt-font-select" class="rt-select" title="Выбрать шрифт для выделенного текста">
+                      <option value="">Шрифт...</option>
+                      <option value="sans">Обычный (Golos)</option>
+                      <option value="display">Заголовочный (Oswald)</option>
+                      <option value="mono">Моноширинный (Mono)</option>
+                      <option value="serif">Книжный (Serif)</option>
+                    </select>
+                    <span class="rt-sep"></span>
+                    <button type="button" class="rt-swatch" data-rt-color="#eef2f8" style="background:#eef2f8;" title="Белый"></button>
+                    <button type="button" class="rt-swatch" data-rt-color="#dfb356" style="background:#dfb356;" title="Золотой"></button>
+                    <button type="button" class="rt-swatch" data-rt-color="#e04656" style="background:#e04656;" title="Красный"></button>
+                    <button type="button" class="rt-swatch" data-rt-color="#38c993" style="background:#38c993;" title="Зелёный"></button>
+                    <button type="button" class="rt-swatch" data-rt-color="#8ecae6" style="background:#8ecae6;" title="Ледяной"></button>
+                    <button type="button" class="rt-swatch" data-rt-color="#9aa7bc" style="background:#9aa7bc;" title="Приглушённый"></button>
+                    <input type="color" id="rt-color-picker" class="rt-color-picker" value="#dfb356" title="Свой цвет текста">
+                    <button type="button" class="rt-btn" id="rt-apply-color" title="Применить выбранный цвет">Цвет</button>
+                  </div>
+                  <textarea id="n-body" class="input" rows="5" required maxlength="12000" placeholder="Напишите текст новости... Можно использовать кнопки сверху для жирного, курсива, шрифта и цвета."></textarea>
+                </div>
+              </div>
+
+              <div id="n-live-preview-wrap" class="news-preview-box hidden">
+                <div class="sec-note" style="font-family:var(--mono); text-transform:uppercase; margin-bottom:8px;">Предпросмотр поста</div>
+                <div id="n-live-preview"></div>
+              </div>
+
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="submit" id="n-submit-btn" class="btn btn-primary btn-sm">Опубликовать</button>
+                <button type="button" id="n-cancel-edit" class="btn btn-ghost btn-sm hidden">Отмена</button>
               </div>
             </form>
 
@@ -1540,7 +2324,8 @@
 
   <footer class="footer">
     <div class="wrap footer-inner">
-      <span>RP ДЕРЕВНЯ / BY ЛЕТОВ</span>
+      <span>RP ДЕРЕВНЯ / BY ЛЕТОВ • ЗИМНИЙ СЕЗОН</span>
+      <span>ПОДТВЕРЖДЕНИЕ ЧЕКОВ: <a href="https://t.me/RelsiVagonetki" target="_blank" rel="noopener">@RelsiVagonetki</a></span>
       <span>GOREBOX 27 • НЕ СВЯЗАНО С F2GAMES</span>
     </div>
   </footer>
@@ -1553,7 +2338,7 @@
         <button type="button" class="close-x" data-close="modal-auth">×</button>
       </div>
       <div class="modal-body">
-        <div class="tabs" style="margin-bottom:14px;">
+        <div class="tabs" style="margin-bottom:16px;">
           <button type="button" id="auth-tab-login" class="tab-btn active">Вход</button>
           <button type="button" id="auth-tab-reg" class="tab-btn">Регистрация</button>
         </div>
@@ -1582,7 +2367,7 @@
         <button type="button" class="close-x" data-close="modal-connect">×</button>
       </div>
       <div class="modal-body">
-        <p style="font-size:13px; color:var(--text-soft); margin-bottom:12px;">
+        <p style="font-size:13px; color:var(--text-soft); margin-bottom:14px;">
           Откройте <strong>GoreBox (GB27)</strong> → Multiplayer → Server List и найдите сервер по названию:
         </p>
 
@@ -1617,11 +2402,182 @@
     </div>
   </div>
 
+  <!-- МОДАЛКА ПОДТВЕРЖДЕНИЯ ПОКУПКИ РОЛИ -->
+  <div id="modal-buy" class="modal-bg hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Оплата роли</h3>
+        <button type="button" class="close-x" data-close="modal-buy">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="kv-list">
+          <div class="kv-row">
+            <span>Роль</span>
+            <strong id="buy-role-name">—</strong>
+          </div>
+          <div class="kv-row">
+            <span>Стоимость</span>
+            <strong id="buy-role-price" style="color:var(--gold); font-family:var(--mono);">0 LD</strong>
+          </div>
+          <div class="kv-row">
+            <span>Ваш баланс</span>
+            <strong id="buy-user-balance" style="color:var(--green); font-family:var(--mono);">0 LD</strong>
+          </div>
+        </div>
+
+        <form id="buy-role-form" class="form-stack">
+          <label class="field">
+            Ваш ник в GoreBox (укажется в чеке)
+            <input type="text" id="buy-nick" class="input" placeholder="Введите игровой ник" required maxlength="40">
+          </label>
+          <div id="buy-err" class="err-text"></div>
+          <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <button type="button" class="btn btn-sm" data-close="modal-buy">Отмена</button>
+            <button type="submit" id="buy-submit-btn" class="btn btn-gold btn-sm">Оплатить и получить чек</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА ЭЛЕКТРОННОГО ЧЕКА -->
+  <div id="modal-receipt" class="modal-bg hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Чек об оплате</h3>
+        <button type="button" class="close-x" data-close="modal-receipt">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="receipt-paper">
+          <div class="receipt-top">
+            <div>
+              <div style="font-size:11px; color:var(--text-faint); font-family:var(--mono); text-transform:uppercase;">RP ДЕРЕВНЯ / BY ЛЕТОВ</div>
+              <div id="rc-code" class="receipt-code">#CHK-000000</div>
+            </div>
+            <div class="receipt-stamp">ОПЛАЧЕНО</div>
+          </div>
+
+          <div class="receipt-row"><span>Роль</span><strong id="rc-role">—</strong></div>
+          <div class="receipt-row"><span>ID роли</span><strong id="rc-role-id">—</strong></div>
+          <div class="receipt-row"><span>Игровой ник</span><strong id="rc-nick">—</strong></div>
+          <div class="receipt-row"><span>Аккаунт</span><strong id="rc-email">—</strong></div>
+          <div class="receipt-row"><span>Дата и время</span><strong id="rc-date">—</strong></div>
+
+          <div class="receipt-total">
+            <span>ИТОГО ОПЛАЧЕНО</span>
+            <strong id="rc-price">0 LD</strong>
+          </div>
+        </div>
+
+        <div class="tg-hint-box">
+          Отправьте этот чек (или его скриншот) в Telegram <strong>@RelsiVagonetki</strong>, чтобы администратор выдал вам роль на сервере.
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <a id="rc-tg-link" href="https://t.me/RelsiVagonetki" target="_blank" rel="noopener" class="btn btn-primary" style="width:100%;">
+            Отправить чек в Telegram @RelsiVagonetki
+          </a>
+          <div style="display:flex; gap:8px;">
+            <button type="button" id="btn-copy-receipt" class="btn btn-sm" style="flex:1;">Скопировать текст чека</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-close="modal-receipt">Закрыть</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА ИСТОРИИ ЧЕКОВ ИГРОКА -->
+  <div id="modal-my-receipts" class="modal-bg hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Мои чеки</h3>
+        <button type="button" class="close-x" data-close="modal-my-receipts">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="my-receipts-list" class="receipts-history-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА ПОДТВЕРЖДЕНИЯ ДЕЙСТВИЯ -->
+  <div id="modal-confirm" class="modal-bg hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Подтверждение</h3>
+        <button type="button" class="close-x" data-close="modal-confirm">×</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-text" style="font-size:14px; color:var(--text-soft); margin-bottom:18px;"></p>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn btn-sm" data-close="modal-confirm">Отмена</button>
+          <button type="button" id="confirm-ok-btn" class="btn btn-danger btn-sm">Подтвердить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА УВЕЛИЧЕНИЯ КАРТИНКИ ПОСТА -->
+  <div id="modal-lightbox" class="modal-bg hidden">
+    <div class="modal lightbox-modal">
+      <div class="modal-head">
+        <h3 id="lightbox-title">Изображение</h3>
+        <button type="button" class="close-x" data-close="modal-lightbox">×</button>
+      </div>
+      <div class="modal-body" style="padding:14px;">
+        <img id="lightbox-img" class="lightbox-img" alt="Изображение из поста">
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА ВЫБОРА ОБЛАСТИ ФОТО (КАДРИРОВАНИЕ) -->
+  <div id="modal-crop" class="modal-bg hidden">
+    <div class="modal crop-modal">
+      <div class="modal-head">
+        <h3>Выбрать область фото</h3>
+        <button type="button" class="close-x" data-close="modal-crop">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="crop-presets" class="crop-presets">
+          <button type="button" class="tab-btn active" data-crop-ratio="16:9">16:9 (Лента)</button>
+          <button type="button" class="tab-btn" data-crop-ratio="4:3">4:3</button>
+          <button type="button" class="tab-btn" data-crop-ratio="1:1">Квадрат 1:1</button>
+          <button type="button" class="tab-btn" data-crop-ratio="free">Свободно</button>
+          <button type="button" class="tab-btn" data-crop-ratio="full">Всё фото</button>
+        </div>
+
+        <div class="crop-stage-wrap">
+          <div id="crop-stage" class="crop-stage">
+            <img id="crop-img" alt="Область захвата">
+            <div id="crop-box" class="crop-box">
+              <span class="crop-grid-v1"></span>
+              <span class="crop-grid-v2"></span>
+              <span class="crop-grid-h1"></span>
+              <span class="crop-grid-h2"></span>
+              <span class="crop-handle nw" data-crop-handle="nw"></span>
+              <span class="crop-handle ne" data-crop-handle="ne"></span>
+              <span class="crop-handle sw" data-crop-handle="sw"></span>
+              <span class="crop-handle se" data-crop-handle="se"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="crop-info-bar">
+          <span id="crop-dims">Перетащите рамку или потяните за углы</span>
+          <span id="crop-cors-note" style="color:var(--gold);"></span>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" data-close="modal-crop">Отмена</button>
+          <button type="button" id="btn-crop-apply" class="btn btn-gold btn-sm">Применить область</button>
+        </div>
+      </div>
+    </div>
+  </div>
   <div id="toast-wrap" class="toast-wrap"></div>
 
   <script>
     // =========================================================================
-    // === НАСТРОЙКИ FIREBASE ===
+    // === НАСТРОЙКИ FIREBASE (ВСТАВЬТЕ СВОИ ПРИ НЕОБХОДИМОСТИ) ===
     // =========================================================================
     var FIREBASE_CONFIG = {
       apiKey: "AIzaSyDRXdOVCIt4Da6-iWAngjTlVB4yMACp304",
@@ -1636,6 +2592,8 @@
     var ADMIN_EMAILS = [
       "admin@example.com"
     ];
+
+    var TELEGRAM_HANDLE = "RelsiVagonetki";
 
     var serverConfig = {
       name: "RP В ДЕРЕВНЕ / BY ЛЕТОВ",
@@ -1652,22 +2610,39 @@
     };
 
     var STARTER_ROLES = [
-      { id: "villager", name: "Житель", category: "Жители", price: 0, description: "Обычный житель деревни.", loadout: ["Фонарик", "Рюкзак"] },
-      { id: "farmer", name: "Фермер", category: "Жители", price: 400, description: "Работает с хозяйством и транспортом.", loadout: ["Топор", "Аптечка", "Фонарик"] },
-      { id: "medic", name: "Медик", category: "Власть", price: 900, description: "Лечит игроков, нейтральная роль.", loadout: ["Аптечка", "Бинты", "Рация"] },
-      { id: "police", name: "Полицейский", category: "Власть", price: 2000, description: "Следит за порядком и соблюдением правил.", loadout: ["Пистолет", "Дубинка", "Рация", "Бронежилет"] },
-      { id: "mayor", name: "Мэр", category: "Власть", price: 4500, description: "Руководит деревней, собирает налоги и проводит события.", loadout: ["Рация", "Фонарик"] },
-      { id: "bandit", name: "Бандит", category: "Криминал", price: 1500, description: "Криминальная роль, действует по правилам RP.", loadout: ["Маска", "Нож", "Обрез"] }
+      { id: "villager", name: "Житель", category: "Жители", price: 0, priceGb: 0, description: "Обычный житель деревни.", loadout: ["Фонарик", "Рюкзак"] },
+      { id: "farmer", name: "Фермер", category: "Жители", price: 400, priceGb: 50, description: "Работает с хозяйством и транспортом.", loadout: ["Топор", "Аптечка", "Фонарик"] },
+      { id: "medic", name: "Медик", category: "Власть", price: 900, priceGb: 120, description: "Лечит игроков, нейтральная роль.", loadout: ["Аптечка", "Бинты", "Рация"] },
+      { id: "police", name: "Полицейский", category: "Власть", price: 2000, priceGb: 250, description: "Следит за порядком в деревне.", loadout: ["Пистолет", "Дубинка", "Рация", "Бронежилет"] },
+      { id: "mayor", name: "Мэр", category: "Власть", price: 4500, priceGb: 600, description: "Руководит деревней, собирает налоги и проводит события.", loadout: ["Рация", "Фонарик"] },
+      { id: "bandit", name: "Бандит", category: "Криминал", price: 1500, priceGb: 200, description: "Криминальная роль, держит деревню в напряжении.", loadout: ["Маска", "Нож", "Обрез"] }
     ];
 
-    var rolesList = [];
+    // Базовое состояние (стартовые роли показаны до ответа Firestore)
+    var rolesList = STARTER_ROLES.map(function (r) { return Object.assign({ docId: r.id }, r); });
     var newsList = [];
     var guestbookList = [];
+    var myReceiptsList = [];
+    var adminReceiptsList = [];
 
-    var currentUser = null;
+    var userWallet = {
+      balanceLd: 0,
+      streak: 0,
+      lastClaimDate: ""
+    };
+    var buyingRoleObj = null;
+    var activeReceiptObj = null;
+    var pendingConfirmAction = null;
+    var editingRoleDocId = null;
+    var editingNewsId = null;
+    var uploadedNewsImageData = "";
+    var originalNewsImageData = "";
+    var currentNewsImagePos = "";
     var siteOwnerUid = null;
     var authMode = "login";
     var activeRoleFilter = "all";
+    var roleSearchQuery = "";
+    var roleViewMode = "cards";
     var auth = null;
     var db = null;
 
@@ -1694,7 +2669,7 @@
       el.className = "toast";
       el.textContent = text;
       wrap.appendChild(el);
-      setTimeout(function () { el.remove(); }, 3400);
+      setTimeout(function () { el.remove(); }, 3500);
     }
 
     function fmtDate(ts, fallback) {
@@ -1718,15 +2693,33 @@
       return false;
     }
 
+    // Безопасное копирование текста (работает и в iFrame)
     function copyText(text, okMsg) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      var copied = false;
+      try {
+        copied = document.execCommand("copy");
+      } catch (e) {
+        copied = false;
+      }
+      document.body.removeChild(ta);
+
+      if (copied) {
+        toast(okMsg);
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(function () {
           toast(okMsg);
         }).catch(function () {
-          prompt("Скопируйте вручную:", text);
+          toast("Не удалось скопировать автоматически");
         });
       } else {
-        prompt("Скопируйте вручную:", text);
+        toast("Не удалось скопировать автоматически");
       }
     }
 
@@ -1756,7 +2749,7 @@
         case "auth/user-not-found":
           return "Неверный E-mail или пароль.";
         case "auth/operation-not-supported-in-this-environment":
-          return "Вход с локального файла (file://) заблокирован. Откройте сайт на GitHub Pages по https://";
+          return "Вход с локального файла (file://) заблокирован. Откройте сайт по https://";
         case "auth/unauthorized-domain":
           return "Домен не разрешён в Firebase (Authorized domains).";
         case "auth/network-request-failed":
@@ -1771,10 +2764,17 @@
     function openModal(id) { $(id).classList.remove("hidden"); }
     function closeModal(id) { $(id).classList.add("hidden"); }
 
+    function askConfirm(message, onConfirm) {
+      $("confirm-text").textContent = message;
+      pendingConfirmAction = onConfirm;
+      openModal("modal-confirm");
+    }
+
     if (location.protocol === "file:") {
       $("file-warn-bar").classList.remove("hidden");
     }
 
+    // Инициализация Firebase
     if (typeof firebase !== "undefined") {
       try {
         if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
@@ -1784,6 +2784,70 @@
         toast("Ошибка Firebase: " + err.message);
       }
     }
+
+    // ===================== СНЕГОПАД (CANVAS) =====================
+    var snowCanvas = $("snow-canvas");
+    var snowCtx = snowCanvas.getContext("2d");
+    var snowEnabled = true;
+    var flakes = [];
+    var snowAnimId = null;
+
+    try {
+      if (localStorage.getItem("gb27_snow_off") === "1") {
+        snowEnabled = false;
+        snowCanvas.classList.add("snow-off");
+        $("btn-snow-toggle").classList.add("off");
+      }
+    } catch (e) {}
+
+    function resizeSnow() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+      var targetCount = Math.min(85, Math.max(32, Math.floor(window.innerWidth / 20)));
+      flakes = [];
+      for (var i = 0; i < targetCount; i++) {
+        flakes.push({
+          x: Math.random() * snowCanvas.width,
+          y: Math.random() * snowCanvas.height,
+          r: Math.random() * 2.2 + 0.9,
+          vy: Math.random() * 0.8 + 0.35,
+          vx: (Math.random() - 0.5) * 0.45,
+          alpha: Math.random() * 0.5 + 0.28
+        });
+      }
+    }
+
+    function drawSnow() {
+      snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      if (snowEnabled) {
+        for (var i = 0; i < flakes.length; i++) {
+          var f = flakes[i];
+          f.y += f.vy;
+          f.x += f.vx + Math.sin(f.y * 0.01) * 0.22;
+          if (f.y > snowCanvas.height + 5) {
+            f.y = -5;
+            f.x = Math.random() * snowCanvas.width;
+          }
+          if (f.x > snowCanvas.width + 5) f.x = -5;
+          if (f.x < -5) f.x = snowCanvas.width + 5;
+
+          snowCtx.beginPath();
+          snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          snowCtx.fillStyle = "rgba(215, 232, 250, " + f.alpha + ")";
+          snowCtx.fill();
+        }
+      }
+      snowAnimId = requestAnimationFrame(drawSnow);
+    }
+
+    $("btn-snow-toggle").addEventListener("click", function () {
+      snowEnabled = !snowEnabled;
+      snowCanvas.classList.toggle("snow-off", !snowEnabled);
+      $("btn-snow-toggle").classList.toggle("off", !snowEnabled);
+      try { localStorage.setItem("gb27_snow_off", snowEnabled ? "0" : "1"); } catch (e) {}
+    });
+
+    window.addEventListener("resize", resizeSnow);
 
     // ===================== МОНИТОРИНГ GB27 =====================
     async function refreshStatus() {
@@ -1802,9 +2866,7 @@
         try {
           var stDoc = await db.collection("gb27_settings").doc("serverStatus").get();
           if (stDoc.exists) bridgeData = stDoc.data();
-        } catch (e) {
-          console.error("Ошибка serverStatus:", e);
-        }
+        } catch (e) {}
       }
 
       var live = null;
@@ -1874,6 +2936,7 @@
       $("srv-map").textContent = live.map;
       $("srv-players").textContent = live.players + " / " + live.maxPlayers;
       $("hdr-port").textContent = serverConfig.port || 7777;
+      $("srv-access").textContent = serverConfig.whitelist ? "Whitelist" : (serverConfig.password ? "По паролю" : "Свободный");
       srcEl.textContent = "Источник: " + live.source;
       apiCnt.textContent = live.extra || "";
 
@@ -1900,21 +2963,547 @@
       }
     }
 
-    // ===================== ОТРИСОВКА =====================
+    // ===================== ЕЖЕДНЕВНЫЙ БОНУС LD И КОШЕЛЁК =====================
+    function getLocalDateKey(offsetDays) {
+      var d = new Date();
+      if (offsetDays) d.setDate(d.getDate() + offsetDays);
+      var y = d.getFullYear();
+      var m = String(d.getMonth() + 1).padStart(2, "0");
+      var day = String(d.getDate()).padStart(2, "0");
+      return y + "-" + m + "-" + day;
+    }
+
+    function calcDailyReward(streakStep) {
+      // День 1 (step 0) = 25, День 2 = 50, День 3 = 100, День 4 = 200 и т.д.
+      var safeStep = Math.max(0, Math.min(20, Number(streakStep) || 0));
+      return 25 * Math.pow(2, safeStep);
+    }
+
+    function getWalletDailyState() {
+      var today = getLocalDateKey(0);
+      var yesterday = getLocalDateKey(-1);
+      var claimedToday = userWallet.lastClaimDate === today;
+      var effectiveStreak = 0;
+
+      if (claimedToday) {
+        effectiveStreak = Math.max(1, Number(userWallet.streak) || 1);
+      } else if (userWallet.lastClaimDate === yesterday) {
+        effectiveStreak = Math.max(1, Number(userWallet.streak) || 1);
+      } else {
+        effectiveStreak = 0;
+      }
+
+      var rewardAmount = calcDailyReward(effectiveStreak);
+
+      return {
+        today: today,
+        claimedToday: claimedToday,
+        effectiveStreak: effectiveStreak,
+        rewardAmount: rewardAmount
+      };
+    }
+
+    function renderWalletUI() {
+      var loggedIn = Boolean(currentUser);
+      var st = getWalletDailyState();
+      var bal = Number(userWallet.balanceLd || 0);
+
+      $("wallet-balance-val").textContent = bal.toLocaleString("ru-RU") + " LD";
+      $("wallet-streak-val").textContent = st.effectiveStreak;
+      $("wallet-next-val").textContent = (st.claimedToday ? "завтра +" : "+") + st.rewardAmount.toLocaleString("ru-RU") + " LD";
+
+      $("nav-wallet-btn").classList.toggle("hidden", !loggedIn);
+      $("nav-wallet-text").textContent = bal.toLocaleString("ru-RU") + " LD";
+      $("nav-wallet-dot").classList.toggle("hidden", !loggedIn || st.claimedToday);
+
+      $("btn-wallet-login").classList.toggle("hidden", loggedIn);
+      $("btn-claim-daily").classList.toggle("hidden", !loggedIn);
+      $("btn-my-receipts").classList.toggle("hidden", !loggedIn);
+      $("my-receipts-count").textContent = myReceiptsList.length;
+
+      if (loggedIn) {
+        if (st.claimedToday) {
+          $("btn-claim-daily").disabled = true;
+          $("btn-claim-daily").textContent = "Бонус за сегодня получен";
+          $("daily-timer").classList.remove("hidden");
+        } else {
+          $("btn-claim-daily").disabled = false;
+          $("btn-claim-daily").textContent = "Забрать +" + st.rewardAmount.toLocaleString("ru-RU") + " LD";
+          $("daily-timer").classList.add("hidden");
+        }
+      } else {
+        $("daily-timer").classList.add("hidden");
+      }
+
+      var startStep = st.effectiveStreak >= 5 ? (st.effectiveStreak - 3) : 0;
+      var trackHtml = "";
+      for (var i = 0; i < 6; i++) {
+        var stepIdx = startStep + i;
+        var dayNum = stepIdx + 1;
+        var amt = calcDailyReward(stepIdx);
+        var cls = "streak-day";
+        if (loggedIn) {
+          if (stepIdx < st.effectiveStreak) cls += " done";
+          else if (stepIdx === st.effectiveStreak && !st.claimedToday) cls += " today";
+        } else if (i === 0) {
+          cls += " today";
+        }
+        trackHtml +=
+          '<div class="' + cls + '">' +
+            '<span class="streak-day-lbl">День ' + dayNum + "</span>" +
+            '<span class="streak-day-amt">' + amt.toLocaleString("ru-RU") + " LD</span>" +
+          "</div>";
+      }
+      $("streak-track").innerHTML = trackHtml;
+    }
+
+    function updateDailyCountdown() {
+      var el = $("daily-timer");
+      if (!el || el.classList.contains("hidden")) return;
+      var now = new Date();
+      var next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+      var diff = Math.max(0, Math.floor((next.getTime() - now.getTime()) / 1000));
+      var h = String(Math.floor(diff / 3600)).padStart(2, "0");
+      var m = String(Math.floor((diff % 3600) / 60)).padStart(2, "0");
+      var s = String(diff % 60).padStart(2, "0");
+      el.textContent = "До следующего бонуса: " + h + ":" + m + ":" + s;
+      if (diff === 0) renderWalletUI();
+    }
+
+    async function loadUserWallet() {
+      if (!db || !currentUser) {
+        userWallet = { balanceLd: 0, streak: 0, lastClaimDate: "" };
+        myReceiptsList = [];
+        renderWalletUI();
+        return;
+      }
+      try {
+        var doc = await db.collection("gb27_users").doc(currentUser.uid).get();
+        if (doc.exists) {
+          var d = doc.data();
+          userWallet = {
+            balanceLd: Number(d.balanceLd || 0),
+            streak: Number(d.streak || 0),
+            lastClaimDate: String(d.lastClaimDate || "")
+          };
+        } else {
+          userWallet = { balanceLd: 0, streak: 0, lastClaimDate: "" };
+        }
+      } catch (err) {
+        console.error("Ошибка загрузки кошелька:", err);
+      }
+      await loadMyReceipts();
+      renderWalletUI();
+    }
+
+    async function claimDailyBonus() {
+      if (!currentUser) {
+        setAuthTab("login");
+        openModal("modal-auth");
+        return;
+      }
+      if (!db) {
+        toast("Нет связи с Firebase");
+        return;
+      }
+      var st = getWalletDailyState();
+      if (st.claimedToday) {
+        toast("Вы уже забрали бонус сегодня. Возвращайтесь завтра!");
+        return;
+      }
+
+      var btn = $("btn-claim-daily");
+      btn.disabled = true;
+
+      var newBalance = Number(userWallet.balanceLd || 0) + st.rewardAmount;
+      var newStreak = st.effectiveStreak + 1;
+      var payload = {
+        email: currentUser.email || "",
+        balanceLd: newBalance,
+        streak: newStreak,
+        lastClaimDate: st.today,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+
+      try {
+        await db.collection("gb27_users").doc(currentUser.uid).set(payload, { merge: true });
+        userWallet.balanceLd = newBalance;
+        userWallet.streak = newStreak;
+        userWallet.lastClaimDate = st.today;
+        renderWalletUI();
+        toast("Начислено +" + st.rewardAmount.toLocaleString("ru-RU") + " LD! Серия: " + newStreak + " дн.");
+      } catch (err) {
+        console.error(err);
+        toast("Ошибка начисления бонуса: " + err.message);
+        btn.disabled = false;
+      }
+    }
+
+    // ===================== ПОКУПКА РОЛЕЙ И ЧЕКИ =====================
+    function generateReceiptCode() {
+      var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      var out = "CHK-";
+      for (var i = 0; i < 6; i++) {
+        out += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return out;
+    }
+
+    function buildReceiptShareText(rc) {
+      var priceStr = Number(rc.priceLd || 0) > 0 ? (Number(rc.priceLd).toLocaleString("ru-RU") + " LD") : "Бесплатно";
+      if (Number(rc.priceGb || 0) > 0) priceStr += " (или " + Number(rc.priceGb).toLocaleString("ru-RU") + " GB$)";
+      return (
+        "Чек оплаты роли — RP ДЕРЕВНЯ / BY ЛЕТОВ\n" +
+        "Код чека: #" + rc.code + "\n" +
+        "Роль: " + rc.roleName + " (" + rc.roleId + ")\n" +
+        "Оплачено на сайте: " + priceStr + "\n" +
+        "Ник в GoreBox: " + rc.nick + "\n" +
+        "Аккаунт: " + rc.email + "\n" +
+        "Дата: " + fmtDate(rc.createdAt, rc.dateText)
+      );
+    }
+
+    function showReceiptModal(rc) {
+      activeReceiptObj = rc;
+      var priceStr = Number(rc.priceLd || 0) > 0 ? (Number(rc.priceLd).toLocaleString("ru-RU") + " LD") : "Бесплатно";
+
+      $("rc-code").textContent = "#" + rc.code;
+      $("rc-role").textContent = rc.roleName;
+      $("rc-role-id").textContent = rc.roleId;
+      $("rc-nick").textContent = rc.nick;
+      $("rc-email").textContent = rc.email;
+      $("rc-date").textContent = fmtDate(rc.createdAt, rc.dateText);
+      $("rc-price").textContent = priceStr;
+
+      var shareText = buildReceiptShareText(rc);
+      $("rc-tg-link").href = "https://t.me/" + TELEGRAM_HANDLE + "?text=" + encodeURIComponent(shareText);
+
+      openModal("modal-receipt");
+    }
+
+    function openBuyRoleModal(roleId) {
+      var role = rolesList.find(function (r) { return (r.docId || r.id) === roleId || r.id === roleId; });
+      if (!role) return;
+
+      if (!currentUser) {
+        toast("Войдите в аккаунт, чтобы оплатить роль и получить чек");
+        setAuthTab("login");
+        openModal("modal-auth");
+        return;
+      }
+
+      buyingRoleObj = role;
+      var priceLd = Number(role.price || 0);
+      var bal = Number(userWallet.balanceLd || 0);
+
+      $("buy-role-name").textContent = role.name;
+      $("buy-role-price").textContent = priceLd > 0 ? (priceLd.toLocaleString("ru-RU") + " LD") : "Бесплатно (0 LD)";
+      $("buy-user-balance").textContent = bal.toLocaleString("ru-RU") + " LD";
+      $("buy-err").textContent = "";
+
+      try {
+        var savedNick = localStorage.getItem("gb27_gb_nick");
+        if (savedNick && !$("buy-nick").value) $("buy-nick").value = savedNick;
+      } catch (e) {}
+
+      if (bal < priceLd) {
+        $("buy-err").textContent = "Недостаточно LD (не хватает " + (priceLd - bal).toLocaleString("ru-RU") + " LD). Забирайте ежедневный бонус!";
+        $("buy-submit-btn").disabled = true;
+      } else {
+        $("buy-submit-btn").disabled = false;
+      }
+
+      openModal("modal-buy");
+    }
+
+    $("buy-role-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!db || !currentUser || !buyingRoleObj) return;
+
+      var nick = $("buy-nick").value.trim();
+      if (!nick) return;
+
+      var priceLd = Number(buyingRoleObj.price || 0);
+      var priceGb = Number(buyingRoleObj.priceGb || 0);
+      var bal = Number(userWallet.balanceLd || 0);
+
+      if (bal < priceLd) {
+        $("buy-err").textContent = "Недостаточно средств на балансе LD.";
+        return;
+      }
+
+      var btn = $("buy-submit-btn");
+      btn.disabled = true;
+      $("buy-err").textContent = "";
+
+      try { localStorage.setItem("gb27_gb_nick", nick); } catch (err) {}
+
+      var code = generateReceiptCode();
+      var newBalance = bal - priceLd;
+      var nowDate = new Date();
+      var receiptPayload = {
+        code: code,
+        uid: currentUser.uid,
+        email: currentUser.email || "",
+        nick: nick,
+        roleId: buyingRoleObj.id || "",
+        roleName: buyingRoleObj.name || "",
+        priceLd: priceLd,
+        priceGb: priceGb,
+        status: "paid",
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+
+      try {
+        await db.collection("gb27_users").doc(currentUser.uid).set({
+          email: currentUser.email || "",
+          balanceLd: newBalance,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+
+        var rcRef = await db.collection("gb27_receipts").add(receiptPayload);
+        userWallet.balanceLd = newBalance;
+
+        var localReceipt = Object.assign({ id: rcRef.id, createdAt: nowDate }, receiptPayload);
+        myReceiptsList.unshift(localReceipt);
+
+        renderWalletUI();
+        closeModal("modal-buy");
+        showReceiptModal(localReceipt);
+        toast("Оплата прошла! Отправьте чек #" + code + " в @" + TELEGRAM_HANDLE);
+        if (isAdmin()) loadAdminReceipts();
+      } catch (err) {
+        console.error(err);
+        $("buy-err").textContent = "Ошибка оплаты: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    async function loadMyReceipts() {
+      if (!db || !currentUser) {
+        myReceiptsList = [];
+        return;
+      }
+      try {
+        var snap = await db.collection("gb27_receipts").where("uid", "==", currentUser.uid).get();
+        myReceiptsList = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        myReceiptsList.sort(function (a, b) {
+          return (b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0) -
+                 (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0);
+        });
+      } catch (err) {
+        console.error("Ошибка чтения gb27_receipts:", err);
+      }
+    }
+
+    function openMyReceiptsModal() {
+      var box = $("my-receipts-list");
+      if (!myReceiptsList.length) {
+        box.innerHTML = '<p style="color:var(--text-faint); font-size:13px;">У вас пока нет оплаченных чеков.</p>';
+      } else {
+        box.innerHTML = myReceiptsList.map(function (rc, idx) {
+          var stBadge = rc.status === "fulfilled"
+            ? '<span class="st st-approved">Выдана</span>'
+            : '<span class="st st-pending">Оплачено</span>';
+          var priceStr = Number(rc.priceLd || 0) > 0 ? (Number(rc.priceLd).toLocaleString("ru-RU") + " LD") : "Бесплатно";
+          return (
+            '<div class="gb-entry">' +
+              '<div class="gb-entry-head">' +
+                '<div><span class="gb-num">#' + esc(rc.code) + '</span><span class="gb-author">' + esc(rc.roleName) + "</span></div>" +
+                stBadge +
+              "</div>" +
+              '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:6px;">' +
+                '<span class="sec-note">' + esc(rc.nick) + " • " + esc(priceStr) + " • " + esc(fmtDate(rc.createdAt)) + "</span>" +
+                '<button type="button" class="btn btn-sm" data-open-rc="' + idx + '">Открыть чек</button>' +
+              "</div>" +
+            "</div>"
+          );
+        }).join("");
+
+        box.querySelectorAll("[data-open-rc]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var idx = Number(btn.getAttribute("data-open-rc"));
+            if (myReceiptsList[idx]) {
+              closeModal("modal-my-receipts");
+              showReceiptModal(myReceiptsList[idx]);
+            }
+          });
+        });
+      }
+      openModal("modal-my-receipts");
+    }
+
+    async function loadAdminReceipts() {
+      var box = $("adm-receipts-list");
+      if (!db || !isAdmin() || !box) return;
+      try {
+        var snap = await db.collection("gb27_receipts").get();
+        adminReceiptsList = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        adminReceiptsList.sort(function (a, b) {
+          return (b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0) -
+                 (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0);
+        });
+        renderAdminReceipts();
+      } catch (err) {
+        box.innerHTML = '<p style="color:#ff99a3; font-size:12px;">Ошибка загрузки чеков: ' + esc(err.message) + "</p>";
+      }
+    }
+
+    function renderAdminReceipts() {
+      var box = $("adm-receipts-list");
+      if (!box) return;
+      var q = ($("adm-receipt-search") ? $("adm-receipt-search").value : "").toLowerCase().trim();
+      var list = adminReceiptsList.filter(function (rc) {
+        if (!q) return true;
+        return [rc.code, rc.nick, rc.roleName, rc.email].join(" ").toLowerCase().indexOf(q) !== -1;
+      });
+
+      if (!list.length) {
+        box.innerHTML = '<p style="color:var(--text-faint); font-size:13px;">Чеков пока нет.</p>';
+        return;
+      }
+
+      box.innerHTML = list.map(function (rc) {
+        var isDone = rc.status === "fulfilled";
+        var st = isDone
+          ? '<span class="st st-approved">Выдана</span>'
+          : '<span class="st st-pending">Ожидает выдачи</span>';
+        var priceStr = Number(rc.priceLd || 0) > 0 ? (Number(rc.priceLd).toLocaleString("ru-RU") + " LD") : "0 LD";
+        return (
+          '<div class="app-card" data-rcid="' + esc(rc.id) + '">' +
+            '<div class="app-card-top"><strong>#' + esc(rc.code) + " • " + esc(rc.roleName) + " — " + esc(rc.nick) + "</strong>" + st + "</div>" +
+            '<div class="sec-note">Сумма: ' + esc(priceStr) + " • " + esc(rc.email) + " • " + esc(fmtDate(rc.createdAt)) + "</div>" +
+            '<div class="admin-row-actions">' +
+              (isDone ? "" : '<button type="button" class="btn btn-ok btn-sm" data-rc-act="fulfilled">Отметить выданной</button>') +
+              '<button type="button" class="btn btn-ghost btn-sm" data-rc-act="delete">Удалить</button>' +
+            "</div>" +
+          "</div>"
+        );
+      }).join("");
+
+      box.querySelectorAll("[data-rc-act]").forEach(function (btn) {
+        btn.addEventListener("click", async function () {
+          var id = btn.closest("[data-rcid]").getAttribute("data-rcid");
+          var act = btn.getAttribute("data-rc-act");
+          try {
+            if (act === "delete") await db.collection("gb27_receipts").doc(id).delete();
+            else await db.collection("gb27_receipts").doc(id).update({ status: "fulfilled" });
+            toast(act === "delete" ? "Чек удалён" : "Роль отмечена как выданная");
+            loadAdminReceipts();
+            loadMyReceipts().then(renderWalletUI);
+          } catch (err) {
+            toast("Ошибка: " + err.message);
+          }
+        });
+      });
+    }
+
+    // ===================== ОТРИСОВКА РОЛЕЙ =====================
+    function getGroupBadgeClass(cat) {
+      if (cat === "Власть") return "grp-gov";
+      if (cat === "Криминал") return "grp-crime";
+      return "grp-civil";
+    }
+
+    function quickApplyRole(roleName) {
+      $("app-type").value = "Заявка на роль";
+      $("app-role").value = roleName;
+      var target = $("applications");
+      if (target) target.scrollIntoView({ behavior: "smooth" });
+      if (!currentUser) {
+        toast("Войдите в аккаунт, чтобы подать заявку на роль «" + roleName + "»");
+      } else {
+        toast("Выбрана роль: " + roleName);
+      }
+    }
+
+    function formatRolePricesHtml(r) {
+      var ld = Number(r.price || 0);
+      var gb = Number(r.priceGb || 0);
+      var html = '<div class="role-prices">';
+      if (ld > 0) {
+        html += '<span class="role-price">' + ld.toLocaleString("ru-RU") + " LD</span>";
+      } else if (gb <= 0) {
+        html += '<span class="role-price">Бесплатно</span>';
+      } else {
+        html += '<span class="role-price">0 LD</span>';
+      }
+      if (gb > 0) {
+        html += '<span class="role-price-gb">' + gb.toLocaleString("ru-RU") + " GB$</span>";
+      }
+      html += "</div>";
+      return html;
+    }
+
     function renderRoles() {
+      var cardsWrap = $("roles-cards-wrap");
       var tbody = $("roles-tbody");
+
       var sorted = rolesList.slice().sort(function (a, b) {
         return Number(a.price || 0) - Number(b.price || 0);
       });
-      var list = activeRoleFilter === "all"
-        ? sorted
-        : sorted.filter(function (r) { return r.category === activeRoleFilter; });
+
+      var q = roleSearchQuery.toLowerCase().trim();
+      var list = sorted.filter(function (r) {
+        var matchCat = activeRoleFilter === "all" || r.category === activeRoleFilter;
+        if (!matchCat) return false;
+        if (!q) return true;
+        var hay = [r.name, r.id, r.description, (Array.isArray(r.loadout) ? r.loadout.join(" ") : "")].join(" ").toLowerCase();
+        return hay.indexOf(q) !== -1;
+      });
+
+      cardsWrap.classList.toggle("hidden", roleViewMode !== "cards");
+      $("roles-table-wrap").classList.toggle("hidden", roleViewMode !== "table");
 
       if (!list.length) {
-        tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text-faint);">Роли пока не добавлены.</td></tr>';
+        var emptyText = rolesList.length
+          ? "По вашему запросу роли не найдены."
+          : "Роли пока не добавлены в базу.";
+        cardsWrap.innerHTML = '<div class="glass-card" style="grid-column:1/-1; color:var(--text-faint);">' + emptyText + "</div>";
+        tbody.innerHTML = '<tr><td colspan="6" style="color:var(--text-faint);">' + emptyText + "</td></tr>";
       } else {
+        cardsWrap.innerHTML = list.map(function (r) {
+          var cat = r.category || "Жители";
+          var rid = r.docId || r.id;
+          var buyLabel = Number(r.price || 0) > 0 ? "Купить" : "Чек (0 LD)";
+          var items = Array.isArray(r.loadout) && r.loadout.length
+            ? '<div class="loadout-wrap">' + r.loadout.map(function (x) { return '<span class="item-tag">' + esc(x) + "</span>"; }).join("") + "</div>"
+            : '<span style="color:var(--text-faint); font-size:12px;">Без стартового снаряжения</span>';
+
+          return (
+            '<article class="role-card">' +
+              '<div class="role-card-top">' +
+                '<div><div class="role-card-title">' + esc(r.name) + '</div><span class="role-id">' + esc(r.id) + "</span></div>" +
+                '<span class="group-badge ' + getGroupBadgeClass(cat) + '">' + esc(cat) + "</span>" +
+              "</div>" +
+              '<p class="role-desc">' + esc(r.description || "") + "</p>" +
+              items +
+              '<div class="role-card-foot">' +
+                formatRolePricesHtml(r) +
+                '<div class="role-card-btns">' +
+                  '<button type="button" class="btn btn-gold btn-sm" data-buy-role="' + esc(rid) + '">' + buyLabel + "</button>" +
+                  '<button type="button" class="btn btn-sm" data-apply-role="' + esc(r.name) + '">Заявка</button>' +
+                "</div>" +
+              "</div>" +
+            "</article>"
+          );
+        }).join("");
+
+        cardsWrap.querySelectorAll("[data-apply-role]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            quickApplyRole(btn.getAttribute("data-apply-role"));
+          });
+        });
+
+        cardsWrap.querySelectorAll("[data-buy-role]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            openBuyRoleModal(btn.getAttribute("data-buy-role"));
+          });
+        });
+
         tbody.innerHTML = list.map(function (r) {
-          var price = Number(r.price) > 0 ? (Number(r.price) + " LD") : "Бесплатно";
+          var rid = r.docId || r.id;
           var items = Array.isArray(r.loadout) && r.loadout.length
             ? '<div class="loadout-wrap">' + r.loadout.map(function (x) { return '<span class="item-tag">' + esc(x) + "</span>"; }).join("") + "</div>"
             : '<span style="color:var(--text-faint);">—</span>';
@@ -1922,20 +3511,64 @@
             "<tr>" +
               "<td><strong>" + esc(r.name) + '</strong><span class="role-id">' + esc(r.id) + "</span></td>" +
               '<td style="white-space:nowrap; color:var(--text-soft);">' + esc(r.category || "Жители") + "</td>" +
-              '<td class="price-cell">' + esc(price) + "</td>" +
+              '<td>' + formatRolePricesHtml(r) + "</td>" +
               "<td>" + items + "</td>" +
               '<td style="color:var(--text-soft);">' + esc(r.description || "") + "</td>" +
+              '<td style="white-space:nowrap;"><button type="button" class="btn btn-gold btn-sm" data-buy-role-tbl="' + esc(rid) + '">Купить</button></td>' +
             "</tr>"
           );
         }).join("");
+
+        tbody.querySelectorAll("[data-buy-role-tbl]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            openBuyRoleModal(btn.getAttribute("data-buy-role-tbl"));
+          });
+        });
       }
 
+      var prevVal = $("app-role").value;
       $("app-role").innerHTML = '<option value="Не указано">Не указано</option>' +
         sorted.map(function (r) {
           return '<option value="' + esc(r.name) + '">' + esc(r.name) + "</option>";
         }).join("");
+      if (prevVal) $("app-role").value = prevVal;
 
       renderAdminRoles();
+    }
+
+    // ===================== ОТРИСОВКА НОВОСТЕЙ И ГОСТЕВОЙ =====================
+    // Проверка безопасности ссылки или data:image для картинок в постах
+    function isSafeImageSrc(src) {
+      var s = String(src || "").trim();
+      if (!s) return false;
+      return /^https?:\/\//i.test(s) || /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(s);
+    }
+
+    // Безопасный парсер форматирования текста постов (без вставки сырого HTML)
+    function renderRichText(raw) {
+      var html = esc(raw || "");
+      for (var pass = 0; pass < 4; pass++) {
+        var prev = html;
+        html = html.replace(/\[b\]([\s\S]*?)\[\/b\]/gi, "<strong>$1</strong>");
+        html = html.replace(/\[i\]([\s\S]*?)\[\/i\]/gi, "<em>$1</em>");
+        html = html.replace(/\[font=(sans|mono|display|serif)\]([\s\S]*?)\[\/font\]/gi, function (_, f, inner) {
+          return '<span class="rt-font-' + f.toLowerCase() + '">' + inner + "</span>";
+        });
+        html = html.replace(/\[color=(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})\]([\s\S]*?)\[\/color\]/gi, function (_, col, inner) {
+          return '<span style="color:' + col + ';">' + inner + "</span>";
+        });
+        if (html === prev) break;
+      }
+      return html.replace(/\r?\n/g, "<br>");
+    }
+
+    function buildNewsImageHtml(src, alt, pos, idxAttr) {
+      if (!isSafeImageSrc(src)) return "";
+      var hasPos = Boolean(pos && /^[0-9]{1,3}%\s+[0-9]{1,3}%$/.test(String(pos).trim()));
+      var imgCls = hasPos ? "news-img framed" : "news-img";
+      var imgStyle = hasPos ? (' style="object-position:' + esc(String(pos).trim()) + ';"') : "";
+      var wrapAttr = idxAttr !== null ? (' data-news-img="' + idxAttr + '"') : ' style="cursor:default;"';
+      return '<div class="news-img-wrap"' + wrapAttr + '><img class="' + imgCls + '"' + imgStyle + ' src="' + esc(src) + '" alt="' + esc(alt) + '" loading="lazy"></div>';
     }
 
     function renderNews() {
@@ -1943,15 +3576,30 @@
       if (!newsList.length) {
         box.innerHTML = '<p style="color:var(--text-faint); font-size:13px;">Новостей пока нет.</p>';
       } else {
-        box.innerHTML = newsList.map(function (n) {
+        box.innerHTML = newsList.map(function (n, idx) {
+          var tagCls = "tag-stamp";
+          if (n.tag === "Обновление") tagCls += " tag-update";
+          else if (n.tag === "Ивент") tagCls += " tag-event";
+          var imgHtml = buildNewsImageHtml(n.image, n.title, n.imagePos, idx);
           return (
             '<article class="news-item">' +
-              '<div class="news-meta"><span class="tag-stamp">' + esc(n.tag || "Новости") + "</span><span>" + esc(fmtDate(n.createdAt, n.dateText)) + "</span></div>" +
+              '<div class="news-meta"><span class="' + tagCls + '">' + esc(n.tag || "Новости") + "</span><span>" + esc(fmtDate(n.createdAt, n.dateText)) + "</span></div>" +
               "<h4>" + esc(n.title) + "</h4>" +
-              "<p>" + esc(n.body) + "</p>" +
+              '<div class="news-body">' + renderRichText(n.body) + "</div>" +
+              imgHtml +
             "</article>"
           );
         }).join("");
+
+        box.querySelectorAll("[data-news-img]").forEach(function (wrap) {
+          wrap.addEventListener("click", function () {
+            var idx = Number(wrap.getAttribute("data-news-img"));
+            var item = newsList[idx];
+            if (item && isSafeImageSrc(item.image)) {
+              openLightbox(item.image, item.title);
+            }
+          });
+        });
       }
       renderAdminNews();
     }
@@ -1966,7 +3614,7 @@
       box.innerHTML = guestbookList.map(function (g, i) {
         var num = total - i;
         var delBtn = isAdmin()
-          ? '<button type="button" class="btn btn-danger btn-sm" data-del-gb="' + esc(g.id) + '" style="padding:1px 7px; font-size:10px; box-shadow:none;">Удалить</button>'
+          ? '<button type="button" class="btn btn-danger btn-sm" data-del-gb="' + esc(g.id) + '" style="padding:2px 8px; font-size:10px;">Удалить</button>'
           : "";
         return (
           '<div class="gb-entry">' +
@@ -2003,23 +3651,19 @@
           if (admDoc.exists && admDoc.data().ownerUid) {
             siteOwnerUid = admDoc.data().ownerUid;
           }
-        } catch (e) {
-          console.error("Ошибка чтения config/admin:", e);
-        }
+        } catch (e) {}
 
         try {
           var sDoc = await db.collection("gb27_settings").doc("server").get();
           if (sDoc.exists) serverConfig = Object.assign({}, serverConfig, sDoc.data());
-        } catch (e) {
-          console.error("Ошибка чтения gb27_settings/server:", e);
-        }
+        } catch (e) {}
 
         try {
           var rSnap = await db.collection("gb27_roles").get();
-          rolesList = rSnap.docs.map(function (d) { return Object.assign({ docId: d.id }, d.data()); });
-        } catch (e) {
-          console.error("Ошибка чтения gb27_roles:", e);
-        }
+          if (!rSnap.empty) {
+            rolesList = rSnap.docs.map(function (d) { return Object.assign({ docId: d.id }, d.data()); });
+          }
+        } catch (e) {}
 
         try {
           var nSnap = await db.collection("gb27_news").get();
@@ -2028,9 +3672,7 @@
             return (b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0) -
                    (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0);
           });
-        } catch (e) {
-          console.error("Ошибка чтения gb27_news:", e);
-        }
+        } catch (e) {}
 
         try {
           var gSnap = await db.collection("gb27_guestbook").get();
@@ -2039,9 +3681,7 @@
             return (b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0) -
                    (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0);
           });
-        } catch (e) {
-          console.error("Ошибка чтения gb27_guestbook:", e);
-        }
+        } catch (e) {}
       }
 
       syncAdminVisibility();
@@ -2052,7 +3692,7 @@
       await refreshStatus();
     }
 
-    // ===================== ЗАЯВКИ =====================
+    // ===================== ЗАЯВКИ И ГОСТЕВАЯ =====================
     async function loadMyApps() {
       var box = $("my-apps-list");
       if (!db || !currentUser) return;
@@ -2076,7 +3716,7 @@
               ? '<span class="st st-rejected">Отклонено</span>'
               : '<span class="st st-pending">На рассмотрении</span>';
           var ans = it.adminComment
-            ? '<div style="margin-top:6px; font-size:12px; font-weight:600; color:#ea6c62;">Ответ админа: ' + esc(it.adminComment) + "</div>"
+            ? '<div style="margin-top:6px; font-size:12px; font-weight:600; color:var(--gold);">Ответ админа: ' + esc(it.adminComment) + "</div>"
             : "";
           return (
             '<div class="app-card">' +
@@ -2088,7 +3728,7 @@
           );
         }).join("");
       } catch (e) {
-        box.innerHTML = '<p style="color:#f29892; font-size:12px;">Ошибка загрузки: ' + esc(e.message) + "</p>";
+        box.innerHTML = '<p style="color:#ff99a3; font-size:12px;">Ошибка загрузки: ' + esc(e.message) + "</p>";
       }
     }
 
@@ -2119,12 +3759,23 @@
       }
     });
 
+    try {
+      var savedGbNick = localStorage.getItem("gb27_gb_nick");
+      if (savedGbNick) $("gb-nick").value = savedGbNick;
+    } catch (e) {}
+
+    $("gb-text").addEventListener("input", function () {
+      $("gb-char-count").textContent = $("gb-text").value.length + " / 400";
+    });
+
     $("gb-form").addEventListener("submit", async function (e) {
       e.preventDefault();
       if (!db) { toast("Нет связи с Firebase"); return; }
       var nick = $("gb-nick").value.trim();
       var text = $("gb-text").value.trim();
       if (!nick || !text) return;
+
+      try { localStorage.setItem("gb27_gb_nick", nick); } catch (err) {}
 
       try {
         var ref = await db.collection("gb27_guestbook").add({
@@ -2133,7 +3784,8 @@
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
         guestbookList.unshift({ id: ref.id, nick: nick, text: text, createdAt: new Date() });
-        e.target.reset();
+        $("gb-text").value = "";
+        $("gb-char-count").textContent = "0 / 400";
         renderGuestbook();
         toast("Запись добавлена");
       } catch (err) {
@@ -2151,10 +3803,16 @@
       $("apps-guest-msg").classList.toggle("hidden", loggedIn);
       $("apps-user-area").classList.toggle("hidden", !loggedIn);
 
-      if (loggedIn) loadMyApps();
+      if (loggedIn) {
+        loadMyApps();
+        loadUserWallet();
+      } else {
+        loadUserWallet();
+      }
       if (adm) {
         fillAdminServerForm();
         loadAdminApps();
+        loadAdminReceipts();
       }
       renderGuestbook();
     }
@@ -2202,7 +3860,7 @@
 
     async function loadAdminApps() {
       var box = $("adm-apps-list");
-      if (!db || !isAdmin()) return;
+      if (!db || !isAdmin() || !box) return;
       try {
         var snap = await db.collection("gb27_applications").get();
         var items = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
@@ -2247,12 +3905,49 @@
               toast(act === "delete" ? "Заявка удалена" : "Статус обновлён");
               loadAdminApps();
               loadMyApps();
-            } catch (err) { toast("Ошибка: " + err.message); }
+            } catch (err) {
+              toast("Ошибка: " + err.message);
+            }
           });
         });
       } catch (err) {
-        box.innerHTML = '<p style="color:#f29892; font-size:12px;">Ошибка: ' + esc(err.message) + "</p>";
+        box.innerHTML = '<p style="color:#ff99a3; font-size:12px;">Ошибка: ' + esc(err.message) + "</p>";
       }
+    }
+
+    function startEditRole(docId) {
+      var role = rolesList.find(function (r) { return (r.docId || r.id) === docId; });
+      if (!role) return;
+
+      editingRoleDocId = docId;
+      $("r-id").value = role.id || docId;
+      $("r-name").value = role.name || "";
+      $("r-cat").value = role.category || "Жители";
+      $("r-price").value = Number(role.price || 0);
+      $("r-price-gb").value = Number(role.priceGb || 0);
+      $("r-loadout").value = Array.isArray(role.loadout) ? role.loadout.join(", ") : "";
+      $("r-desc").value = role.description || "";
+
+      $("adm-role-form-title").textContent = "Редактировать роль: " + role.name;
+      $("adm-role-edit-hint").classList.remove("hidden");
+      $("r-submit-btn").textContent = "Сохранить изменения";
+      $("r-cancel-edit").classList.remove("hidden");
+      $("adm-role-form").classList.add("editing");
+
+      $("adm-role-form").scrollIntoView({ behavior: "smooth", block: "center" });
+      $("r-name").focus();
+    }
+
+    function cancelEditRole() {
+      editingRoleDocId = null;
+      $("adm-role-form").reset();
+      $("r-price").value = 0;
+      $("r-price-gb").value = 0;
+      $("adm-role-form-title").textContent = "Добавить роль";
+      $("adm-role-edit-hint").classList.add("hidden");
+      $("r-submit-btn").textContent = "Добавить";
+      $("r-cancel-edit").classList.add("hidden");
+      $("adm-role-form").classList.remove("editing");
     }
 
     function renderAdminRoles() {
@@ -2263,13 +3958,24 @@
       }
 
       box.innerHTML = rolesList.map(function (r) {
+        var gbText = Number(r.priceGb || 0) > 0 ? (" / " + Number(r.priceGb) + " GB$") : "";
+        var key = r.docId || r.id;
         return (
-          '<div class="app-card" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">' +
-            '<div><strong>' + esc(r.name) + '</strong> <span class="sec-note"><code>' + esc(r.id) + "</code> • " + esc(r.category) + " • " + Number(r.price || 0) + " LD</span></div>" +
-            '<button type="button" class="btn btn-danger btn-sm" data-del-role="' + esc(r.docId || r.id) + '">Удалить</button>' +
+          '<div class="app-card" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">' +
+            '<div><strong>' + esc(r.name) + '</strong> <span class="sec-note"><code>' + esc(r.id) + "</code> • " + esc(r.category) + " • " + Number(r.price || 0) + " LD" + gbText + "</span></div>" +
+            '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+              '<button type="button" class="btn btn-sm" data-edit-role="' + esc(key) + '">Редактировать</button>' +
+              '<button type="button" class="btn btn-danger btn-sm" data-del-role="' + esc(key) + '">Удалить</button>' +
+            "</div>" +
           "</div>"
         );
       }).join("");
+
+      box.querySelectorAll("[data-edit-role]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          startEditRole(btn.getAttribute("data-edit-role"));
+        });
+      });
 
       box.querySelectorAll("[data-del-role]").forEach(function (btn) {
         btn.addEventListener("click", async function () {
@@ -2277,6 +3983,7 @@
           try {
             await db.collection("gb27_roles").doc(id).delete();
             rolesList = rolesList.filter(function (r) { return (r.docId || r.id) !== id; });
+            if (editingRoleDocId === id) cancelEditRole();
             renderRoles();
             toast("Роль удалена из базы");
           } catch (err) {
@@ -2287,8 +3994,12 @@
       });
     }
 
+    $("r-cancel-edit").addEventListener("click", cancelEditRole);
+
     $("adm-role-form").addEventListener("submit", async function (e) {
       e.preventDefault();
+      var wasEditing = Boolean(editingRoleDocId);
+      var oldDocId = editingRoleDocId;
       var rid = sanitizeDocId($("r-id").value);
       var role = {
         id: rid,
@@ -2296,17 +4007,22 @@
         name: $("r-name").value.trim(),
         category: $("r-cat").value,
         price: Number($("r-price").value) || 0,
+        priceGb: Number($("r-price-gb").value) || 0,
         description: $("r-desc").value.trim(),
         loadout: $("r-loadout").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean)
       };
 
       try {
         await db.collection("gb27_roles").doc(rid).set(role);
+        if (wasEditing && oldDocId && oldDocId !== rid) {
+          await db.collection("gb27_roles").doc(oldDocId).delete();
+          rolesList = rolesList.filter(function (x) { return (x.docId || x.id) !== oldDocId; });
+        }
         rolesList = rolesList.filter(function (x) { return (x.docId || x.id) !== rid; });
         rolesList.push(role);
-        e.target.reset();
+        cancelEditRole();
         renderRoles();
-        toast("Роль сохранена в базе");
+        toast(wasEditing ? "Изменения роли сохранены" : "Роль сохранена в базе");
       } catch (err) {
         console.error(err);
         toast("Ошибка сохранения: " + err.message);
@@ -2330,20 +4046,21 @@
       }
     });
 
-    $("btn-clear-roles").addEventListener("click", async function () {
+    $("btn-clear-roles").addEventListener("click", function () {
       if (!db || !rolesList.length) return;
-      if (!confirm("Точно удалить все роли из базы Firebase?")) return;
-      try {
-        for (var i = 0; i < rolesList.length; i++) {
-          var id = rolesList[i].docId || rolesList[i].id;
-          await db.collection("gb27_roles").doc(id).delete();
+      askConfirm("Точно удалить все роли из базы Firebase?", async function () {
+        try {
+          for (var i = 0; i < rolesList.length; i++) {
+            var id = rolesList[i].docId || rolesList[i].id;
+            await db.collection("gb27_roles").doc(id).delete();
+          }
+          rolesList = [];
+          renderRoles();
+          toast("Все роли удалены");
+        } catch (err) {
+          toast("Ошибка: " + err.message);
         }
-        rolesList = [];
-        renderRoles();
-        toast("Все роли удалены");
-      } catch (err) {
-        toast("Ошибка: " + err.message);
-      }
+      });
     });
 
     $("imp-gbroles").addEventListener("change", async function (e) {
@@ -2362,6 +4079,7 @@
             name: it.name || it.title || rid,
             category: it.category || "Жители",
             price: Number(it.price || it.cost || 0),
+            priceGb: Number(it.priceGb || it.gbPrice || 0),
             description: it.description || "",
             loadout: Array.isArray(it.loadout) ? it.loadout : (Array.isArray(it.items) ? it.items : [])
           };
@@ -2380,7 +4098,15 @@
     function exportGbRoles() {
       downloadJson("roles.gbroles", {
         roles: rolesList.map(function (r) {
-          return { id: r.id, name: r.name, category: r.category, price: Number(r.price || 0), description: r.description || "", loadout: r.loadout || [] };
+          return {
+            id: r.id,
+            name: r.name,
+            category: r.category,
+            price: Number(r.price || 0),
+            priceGb: Number(r.priceGb || 0),
+            description: r.description || "",
+            loadout: r.loadout || []
+          };
         })
       });
       toast("Файл roles.gbroles скачан");
@@ -2421,13 +4147,23 @@
         return;
       }
       box.innerHTML = newsList.map(function (n) {
+        var hasPhoto = isSafeImageSrc(n.image) ? ' • <span style="color:var(--ice);">фото</span>' : "";
         return (
-          '<div class="app-card" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">' +
-            '<div><strong>' + esc(n.title) + '</strong> <span class="sec-note">• ' + esc(n.tag || "") + " • " + esc(fmtDate(n.createdAt, n.dateText)) + "</span></div>" +
-            '<button type="button" class="btn btn-danger btn-sm" data-del-news="' + esc(n.id) + '">Удалить</button>' +
+          '<div class="app-card" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">' +
+            '<div><strong>' + esc(n.title) + '</strong> <span class="sec-note">• ' + esc(n.tag || "") + " • " + esc(fmtDate(n.createdAt, n.dateText)) + hasPhoto + "</span></div>" +
+            '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+              '<button type="button" class="btn btn-sm" data-edit-news="' + esc(n.id) + '">Редактировать</button>' +
+              '<button type="button" class="btn btn-danger btn-sm" data-del-news="' + esc(n.id) + '">Удалить</button>' +
+            "</div>" +
           "</div>"
         );
       }).join("");
+
+      box.querySelectorAll("[data-edit-news]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          startEditNews(btn.getAttribute("data-edit-news"));
+        });
+      });
 
       box.querySelectorAll("[data-del-news]").forEach(function (btn) {
         btn.addEventListener("click", async function () {
@@ -2435,6 +4171,7 @@
           try {
             await db.collection("gb27_news").doc(id).delete();
             newsList = newsList.filter(function (x) { return x.id !== id; });
+            if (editingNewsId === id) cancelEditNews();
             renderNews();
             toast("Новость удалена из базы");
           } catch (err) {
@@ -2445,23 +4182,536 @@
       });
     }
 
+    function getCurrentNewsImageValue() {
+      if (uploadedNewsImageData) return uploadedNewsImageData;
+      return ($("n-img-url").value || "").trim();
+    }
+
+    function syncNewsImagePreview() {
+      var img = getCurrentNewsImageValue();
+      var valid = isSafeImageSrc(img);
+      $("n-img-preview-wrap").classList.toggle("hidden", !valid);
+      $("n-img-clear").classList.toggle("hidden", !img);
+      if (valid) {
+        $("n-img-preview").src = img;
+        $("n-img-preview").style.objectPosition = currentNewsImagePos || "50% 50%";
+        $("n-img-info").textContent = uploadedNewsImageData
+          ? ("Загруженный файл (~" + Math.round(uploadedNewsImageData.length / 1024) + " КБ)")
+          : (img + (currentNewsImagePos ? (" • фокус " + currentNewsImagePos) : ""));
+      }
+      updateNewsLivePreview();
+    }
+
+    function updateNewsLivePreview() {
+      var title = ($("n-title").value || "").trim();
+      var tag = $("n-tag").value || "Новости";
+      var body = ($("n-body").value || "").trim();
+      var img = getCurrentNewsImageValue();
+      var hasAny = Boolean(title || body || isSafeImageSrc(img));
+
+      $("n-live-preview-wrap").classList.toggle("hidden", !hasAny);
+      if (!hasAny) return;
+
+      var tagCls = "tag-stamp";
+      if (tag === "Обновление") tagCls += " tag-update";
+      else if (tag === "Ивент") tagCls += " tag-event";
+
+      var imgHtml = buildNewsImageHtml(img, "Предпросмотр", currentNewsImagePos, null);
+
+      $("n-live-preview").innerHTML =
+        '<div class="news-meta"><span class="' + tagCls + '">' + esc(tag) + "</span><span>Предпросмотр</span></div>" +
+        (title ? ('<h4 style="font-size:15.5px; margin-bottom:5px;">' + esc(title) + "</h4>") : "") +
+        '<div class="news-body">' + renderRichText(body) + "</div>" +
+        imgHtml;
+    }
+
+    // ===================== КАДРИРОВАНИЕ ФОТО В РЕДАКТОРЕ ПОСТОВ =====================
+    var cropState = {
+      sourceSrc: "",
+      canCanvasCrop: true,
+      natW: 0,
+      natH: 0,
+      dispW: 0,
+      dispH: 0,
+      x: 0,
+      y: 0,
+      w: 0,
+      h: 0,
+      ratio: 16 / 9,
+      dragMode: null,
+      startClientX: 0,
+      startClientY: 0,
+      startBox: null
+    };
+
+    function updateCropBoxUI() {
+      var box = $("crop-box");
+      box.style.left = Math.round(cropState.x) + "px";
+      box.style.top = Math.round(cropState.y) + "px";
+      box.style.width = Math.round(cropState.w) + "px";
+      box.style.height = Math.round(cropState.h) + "px";
+
+      if (cropState.dispW > 0 && cropState.dispH > 0) {
+        var pw = Math.round((cropState.w / cropState.dispW) * cropState.natW);
+        var ph = Math.round((cropState.h / cropState.dispH) * cropState.natH);
+        $("crop-dims").textContent = "Область: " + pw + " × " + ph + " px";
+      }
+    }
+
+    function applyCropPreset(preset) {
+      var W = cropState.dispW;
+      var H = cropState.dispH;
+      if (!W || !H) return;
+
+      $("crop-presets").querySelectorAll("[data-crop-ratio]").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-crop-ratio") === preset);
+      });
+
+      if (preset === "full") {
+        cropState.ratio = null;
+        cropState.x = 0;
+        cropState.y = 0;
+        cropState.w = W;
+        cropState.h = H;
+        updateCropBoxUI();
+        return;
+      }
+
+      var ratio = null;
+      if (preset === "16:9") ratio = 16 / 9;
+      else if (preset === "4:3") ratio = 4 / 3;
+      else if (preset === "1:1") ratio = 1;
+      cropState.ratio = ratio;
+
+      var bw = W * 0.92;
+      var bh = H * 0.92;
+      if (ratio) {
+        if (bw / bh > ratio) {
+          bw = bh * ratio;
+        } else {
+          bh = bw / ratio;
+        }
+      }
+      cropState.w = Math.max(36, Math.min(W, bw));
+      cropState.h = Math.max(36, Math.min(H, bh));
+      cropState.x = (W - cropState.w) / 2;
+      // Чуть ближе к верхнему краю, чтобы лица и заголовки попадали в кадр сразу
+      cropState.y = Math.max(0, (H - cropState.h) * 0.25);
+      updateCropBoxUI();
+    }
+
+    function openNewsCropper(src) {
+      if (!isSafeImageSrc(src)) {
+        toast("Сначала загрузите фото или вставьте ссылку");
+        return;
+      }
+
+      var imgEl = $("crop-img");
+      var isData = /^data:image\//i.test(src);
+      cropState.sourceSrc = src;
+      cropState.canCanvasCrop = true;
+      $("crop-cors-note").textContent = "";
+
+      function initAfterLoad(canCrop) {
+        cropState.canCanvasCrop = canCrop;
+        if (!canCrop) {
+          $("crop-cors-note").textContent = "Внешняя ссылка без CORS — сохранится точка фокуса";
+        }
+        openModal("modal-crop");
+        requestAnimationFrame(function () {
+          cropState.natW = imgEl.naturalWidth || 1;
+          cropState.natH = imgEl.naturalHeight || 1;
+          cropState.dispW = imgEl.clientWidth || 1;
+          cropState.dispH = imgEl.clientHeight || 1;
+          applyCropPreset("16:9");
+        });
+      }
+
+      imgEl.onload = null;
+      imgEl.onerror = null;
+
+      if (isData) {
+        imgEl.removeAttribute("crossorigin");
+        imgEl.onload = function () { initAfterLoad(true); };
+        imgEl.onerror = function () { toast("Не удалось открыть фото для кадрирования"); };
+        imgEl.src = src;
+      } else {
+        // Сначала пробуем загрузить с CORS для точной обрезки, если сервер не пускает — фокус
+        imgEl.crossOrigin = "anonymous";
+        imgEl.onload = function () { initAfterLoad(true); };
+        imgEl.onerror = function () {
+          imgEl.onerror = function () { toast("Не удалось загрузить картинку по этой ссылке"); };
+          imgEl.onload = function () { initAfterLoad(false); };
+          imgEl.removeAttribute("crossorigin");
+          imgEl.src = src;
+        };
+        imgEl.src = src;
+      }
+    }
+
+    function encodeCanvasUnderLimit(canvas) {
+      var quality = 0.86;
+      var dataUrl = canvas.toDataURL("image/jpeg", quality);
+      while (dataUrl.length > 820000 && quality > 0.35) {
+        quality -= 0.1;
+        dataUrl = canvas.toDataURL("image/jpeg", quality);
+      }
+      if (dataUrl.length > 880000) {
+        throw new Error("Область слишком тяжёлая для базы. Выберите область поменьше.");
+      }
+      return dataUrl;
+    }
+
+    function applyCropSelection() {
+      if (!cropState.dispW || !cropState.dispH) return;
+
+      if (!cropState.canCanvasCrop) {
+        var cx = Math.round(((cropState.x + cropState.w / 2) / cropState.dispW) * 100);
+        var cy = Math.round(((cropState.y + cropState.h / 2) / cropState.dispH) * 100);
+        currentNewsImagePos = Math.max(0, Math.min(100, cx)) + "% " + Math.max(0, Math.min(100, cy)) + "%";
+        closeModal("modal-crop");
+        syncNewsImagePreview();
+        toast("Фокус картинки обновлён (" + currentNewsImagePos + ")");
+        return;
+      }
+
+      var scaleX = cropState.natW / cropState.dispW;
+      var scaleY = cropState.natH / cropState.dispH;
+      var sx = Math.max(0, Math.round(cropState.x * scaleX));
+      var sy = Math.max(0, Math.round(cropState.y * scaleY));
+      var sw = Math.max(1, Math.min(cropState.natW - sx, Math.round(cropState.w * scaleX)));
+      var sh = Math.max(1, Math.min(cropState.natH - sy, Math.round(cropState.h * scaleY)));
+
+      var maxSide = 1280;
+      var outW = sw;
+      var outH = sh;
+      if (outW > maxSide || outH > maxSide) {
+        var k = Math.min(maxSide / outW, maxSide / outH);
+        outW = Math.max(1, Math.round(outW * k));
+        outH = Math.max(1, Math.round(outH * k));
+      }
+
+      try {
+        var canvas = document.createElement("canvas");
+        canvas.width = outW;
+        canvas.height = outH;
+        var ctx = canvas.getContext("2d");
+        ctx.drawImage($("crop-img"), sx, sy, sw, sh, 0, 0, outW, outH);
+        uploadedNewsImageData = encodeCanvasUnderLimit(canvas);
+        currentNewsImagePos = "";
+        $("n-img-url").value = "";
+        closeModal("modal-crop");
+        syncNewsImagePreview();
+        toast("Область фото сохранена (" + outW + "×" + outH + ")");
+      } catch (err) {
+        var fx = Math.round(((cropState.x + cropState.w / 2) / cropState.dispW) * 100);
+        var fy = Math.round(((cropState.y + cropState.h / 2) / cropState.dispH) * 100);
+        currentNewsImagePos = Math.max(0, Math.min(100, fx)) + "% " + Math.max(0, Math.min(100, fy)) + "%";
+        closeModal("modal-crop");
+        syncNewsImagePreview();
+        toast("Фокус области применён (для точной обрезки загрузите файл с ПК)");
+      }
+    }
+
+    $("crop-presets").querySelectorAll("[data-crop-ratio]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        applyCropPreset(btn.getAttribute("data-crop-ratio"));
+      });
+    });
+
+    $("crop-box").addEventListener("pointerdown", function (e) {
+      var handle = e.target.getAttribute("data-crop-handle");
+      cropState.dragMode = handle || "move";
+      cropState.startClientX = e.clientX;
+      cropState.startClientY = e.clientY;
+      cropState.startBox = { x: cropState.x, y: cropState.y, w: cropState.w, h: cropState.h };
+      e.preventDefault();
+    });
+
+    window.addEventListener("pointermove", function (e) {
+      if (!cropState.dragMode || !cropState.startBox) return;
+      var dx = e.clientX - cropState.startClientX;
+      var dy = e.clientY - cropState.startClientY;
+      var b = cropState.startBox;
+      var W = cropState.dispW;
+      var H = cropState.dispH;
+      var minSize = 36;
+      var mode = cropState.dragMode;
+
+      if (mode === "move") {
+        cropState.x = Math.max(0, Math.min(W - b.w, b.x + dx));
+        cropState.y = Math.max(0, Math.min(H - b.h, b.y + dy));
+        updateCropBoxUI();
+        return;
+      }
+
+      var nx = b.x;
+      var ny = b.y;
+      var nw = b.w;
+      var nh = b.h;
+
+      if (mode.indexOf("e") !== -1) nw = Math.max(minSize, Math.min(W - b.x, b.w + dx));
+      if (mode.indexOf("s") !== -1) nh = Math.max(minSize, Math.min(H - b.y, b.h + dy));
+      if (mode.indexOf("w") !== -1) {
+        var maxLeft = b.x + b.w - minSize;
+        nx = Math.max(0, Math.min(maxLeft, b.x + dx));
+        nw = b.x + b.w - nx;
+      }
+      if (mode.indexOf("n") !== -1) {
+        var maxTop = b.y + b.h - minSize;
+        ny = Math.max(0, Math.min(maxTop, b.y + dy));
+        nh = b.y + b.h - ny;
+      }
+
+      if (cropState.ratio) {
+        var r = cropState.ratio;
+        nh = nw / r;
+        if (mode.indexOf("n") !== -1) ny = b.y + b.h - nh;
+        if (ny < 0) {
+          ny = 0;
+          nh = b.y + b.h;
+          nw = nh * r;
+          if (mode.indexOf("w") !== -1) nx = b.x + b.w - nw;
+        }
+        if (ny + nh > H) {
+          nh = H - ny;
+          nw = nh * r;
+          if (mode.indexOf("w") !== -1) nx = b.x + b.w - nw;
+        }
+        if (nx < 0) {
+          nx = 0;
+          nw = b.x + b.w;
+          nh = nw / r;
+          if (mode.indexOf("n") !== -1) ny = b.y + b.h - nh;
+        }
+        if (nx + nw > W) {
+          nw = W - nx;
+          nh = nw / r;
+          if (mode.indexOf("n") !== -1) ny = b.y + b.h - nh;
+        }
+      }
+
+      if (nw >= minSize && nh >= minSize) {
+        cropState.x = Math.max(0, nx);
+        cropState.y = Math.max(0, ny);
+        cropState.w = Math.min(W - cropState.x, nw);
+        cropState.h = Math.min(H - cropState.y, nh);
+        updateCropBoxUI();
+      }
+    });
+
+    window.addEventListener("pointerup", function () {
+      cropState.dragMode = null;
+      cropState.startBox = null;
+    });
+
+    $("btn-crop-apply").addEventListener("click", applyCropSelection);
+    $("n-img-crop-btn").addEventListener("click", function () {
+      var src = originalNewsImageData || getCurrentNewsImageValue();
+      openNewsCropper(src);
+    });
+    // Сжатие загружаемого изображения для комфортного сохранения в Firestore (< 850 КБ)
+    function readFileAsDataUrl(file) {
+      return new Promise(function (resolve, reject) {
+        var reader = new FileReader();
+        reader.onerror = function () { reject(new Error("Не удалось прочитать файл")); };
+        reader.onload = function () { resolve(reader.result); };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function compressNewsImageDataUrl(rawDataUrl) {
+      return new Promise(function (resolve, reject) {
+        var img = new Image();
+        img.onerror = function () { reject(new Error("Некорректное изображение")); };
+        img.onload = function () {
+          var maxSide = 1280;
+          var w = img.width;
+          var h = img.height;
+          if (w > maxSide || h > maxSide) {
+            var ratio = Math.min(maxSide / w, maxSide / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          var canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          var ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          try {
+            resolve(encodeCanvasUnderLimit(canvas));
+          } catch (err) {
+            reject(err);
+          }
+        };
+        img.src = rawDataUrl;
+      });
+    }
+
+    function startEditNews(id) {
+      var item = newsList.find(function (n) { return n.id === id; });
+      if (!item) return;
+
+      editingNewsId = id;
+      $("n-title").value = item.title || "";
+      $("n-tag").value = item.tag || "Новости";
+      $("n-body").value = item.body || "";
+
+      var imgVal = item.image || "";
+      currentNewsImagePos = item.imagePos || "";
+      if (/^data:image\//i.test(imgVal)) {
+        uploadedNewsImageData = imgVal;
+        originalNewsImageData = imgVal;
+        $("n-img-url").value = "";
+      } else {
+        uploadedNewsImageData = "";
+        originalNewsImageData = "";
+        $("n-img-url").value = imgVal;
+      }
+
+      $("adm-news-form-title").textContent = "Редактировать новость: " + item.title;
+      $("adm-news-edit-hint").classList.remove("hidden");
+      $("n-submit-btn").textContent = "Сохранить изменения";
+      $("n-cancel-edit").classList.remove("hidden");
+      $("adm-news-form").classList.add("editing");
+
+      syncNewsImagePreview();
+      $("adm-news-form").scrollIntoView({ behavior: "smooth", block: "center" });
+      $("n-title").focus();
+    }
+
+    function cancelEditNews() {
+      editingNewsId = null;
+      uploadedNewsImageData = "";
+      originalNewsImageData = "";
+      currentNewsImagePos = "";
+      $("adm-news-form").reset();
+      $("n-img-file").value = "";
+      $("adm-news-form-title").textContent = "Добавить новость";
+      $("adm-news-edit-hint").classList.add("hidden");
+      $("n-submit-btn").textContent = "Опубликовать";
+      $("n-cancel-edit").classList.add("hidden");
+      $("adm-news-form").classList.remove("editing");
+      syncNewsImagePreview();
+    }
+
+    $("rt-toolbar").querySelectorAll("[data-rt]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var mode = btn.getAttribute("data-rt");
+        if (mode === "bold") wrapNewsSelection("[b]", "[/b]", "жирный текст");
+        else if (mode === "italic") wrapNewsSelection("[i]", "[/i]", "курсив");
+      });
+    });
+
+    $("rt-font-select").addEventListener("change", function () {
+      var font = $("rt-font-select").value;
+      if (!font) return;
+      wrapNewsSelection("[font=" + font + "]", "[/font]", "текст со шрифтом");
+      $("rt-font-select").value = "";
+    });
+
+    $("rt-toolbar").querySelectorAll("[data-rt-color]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var col = btn.getAttribute("data-rt-color");
+        $("rt-color-picker").value = col;
+        wrapNewsSelection("[color=" + col + "]", "[/color]", "цветной текст");
+      });
+    });
+
+    $("rt-apply-color").addEventListener("click", function () {
+      var col = $("rt-color-picker").value || "#dfb356";
+      wrapNewsSelection("[color=" + col + "]", "[/color]", "цветной текст");
+    });
+
+    $("n-img-url").addEventListener("input", function () {
+      uploadedNewsImageData = "";
+      originalNewsImageData = "";
+      currentNewsImagePos = "";
+      syncNewsImagePreview();
+    });
+
+    $("n-img-file").addEventListener("change", async function (e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        var rawUrl = await readFileAsDataUrl(file);
+        originalNewsImageData = rawUrl;
+        uploadedNewsImageData = await compressNewsImageDataUrl(rawUrl);
+        currentNewsImagePos = "";
+        $("n-img-url").value = "";
+        syncNewsImagePreview();
+        openNewsCropper(rawUrl);
+      } catch (err) {
+        toast(err.message);
+      }
+      e.target.value = "";
+    });
+
+    $("n-img-clear").addEventListener("click", function () {
+      uploadedNewsImageData = "";
+      originalNewsImageData = "";
+      currentNewsImagePos = "";
+      $("n-img-url").value = "";
+      $("n-img-file").value = "";
+      syncNewsImagePreview();
+    });
+
+    $("n-title").addEventListener("input", updateNewsLivePreview);
+    $("n-tag").addEventListener("change", updateNewsLivePreview);
+    $("n-body").addEventListener("input", updateNewsLivePreview);
+    $("n-cancel-edit").addEventListener("click", cancelEditNews);
+
     $("adm-news-form").addEventListener("submit", async function (e) {
       e.preventDefault();
-      var item = {
-        title: $("n-title").value.trim(),
-        tag: $("n-tag").value,
-        body: $("n-body").value.trim(),
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      };
+      var title = $("n-title").value.trim();
+      var tag = $("n-tag").value;
+      var body = $("n-body").value.trim();
+      var image = getCurrentNewsImageValue();
+
+      if (image && !isSafeImageSrc(image)) {
+        toast("Укажите корректную ссылку на картинку (https://...) или загрузите файл");
+        return;
+      }
+
+      var wasEditing = Boolean(editingNewsId);
+      var targetId = editingNewsId;
+
       try {
-        var ref = await db.collection("gb27_news").add(item);
-        newsList.unshift({ id: ref.id, title: item.title, tag: item.tag, body: item.body, createdAt: new Date() });
-        e.target.reset();
-        renderNews();
-        toast("Новость опубликована");
+        if (wasEditing && targetId) {
+          var updPayload = {
+            title: title,
+            tag: tag,
+            body: body,
+            image: image,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          };
+          if (currentNewsImagePos) updPayload.imagePos = currentNewsImagePos;
+          await db.collection("gb27_news").doc(targetId).update(updPayload);
+          newsList = newsList.map(function (n) {
+            return n.id === targetId ? Object.assign({}, n, { title: title, tag: tag, body: body, image: image, imagePos: currentNewsImagePos }) : n;
+          });
+          cancelEditNews();
+          renderNews();
+          toast("Новость обновлена");
+        } else {
+          var item = {
+            title: title,
+            tag: tag,
+            body: body,
+            image: image,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          };
+          if (currentNewsImagePos) item.imagePos = currentNewsImagePos;
+          var ref = await db.collection("gb27_news").add(item);
+          newsList.unshift({ id: ref.id, title: title, tag: tag, body: body, image: image, imagePos: currentNewsImagePos, createdAt: new Date() });
+          cancelEditNews();
+          renderNews();
+          toast("Новость опубликована");
+        }
       } catch (err) {
         console.error(err);
-        toast("Ошибка публикации: " + err.message);
+        toast("Ошибка сохранения: " + err.message);
       }
     });
 
@@ -2522,10 +4772,30 @@
     // ===================== СОБЫТИЯ UI =====================
     $("nav-auth-btn").addEventListener("click", function () { setAuthTab("login"); openModal("modal-auth"); });
     $("btn-open-auth-apps").addEventListener("click", function () { setAuthTab("login"); openModal("modal-auth"); });
+    $("btn-wallet-login").addEventListener("click", function () { setAuthTab("login"); openModal("modal-auth"); });
     $("nav-logout-btn").addEventListener("click", function () {
       if (auth) auth.signOut();
-      toast("Вы вышли");
+      toast("Вы вышли из аккаунта");
     });
+
+    $("btn-claim-daily").addEventListener("click", claimDailyBonus);
+    $("btn-my-receipts").addEventListener("click", openMyReceiptsModal);
+    $("nav-wallet-btn").addEventListener("click", function () {
+      var target = $("wallet");
+      if (target) target.scrollIntoView({ behavior: "smooth" });
+    });
+
+    $("btn-copy-receipt").addEventListener("click", function () {
+      if (!activeReceiptObj) return;
+      copyText(buildReceiptShareText(activeReceiptObj), "Текст чека скопирован!");
+    });
+
+    if ($("adm-receipt-search")) {
+      $("adm-receipt-search").addEventListener("input", renderAdminReceipts);
+    }
+    if ($("btn-refresh-receipts")) {
+      $("btn-refresh-receipts").addEventListener("click", loadAdminReceipts);
+    }
 
     $("btn-connect-main").addEventListener("click", function () { openModal("modal-connect"); });
     $("nav-status-btn").addEventListener("click", function () { openModal("modal-connect"); });
@@ -2534,12 +4804,24 @@
     $("btn-copy-srvname").addEventListener("click", function () {
       copyText(serverConfig.name, "Скопировано: " + serverConfig.name);
     });
+    $("btn-copy-hero").addEventListener("click", function () {
+      copyText(serverConfig.name, "Название сервера скопировано");
+    });
 
     $("btn-exp-gbroles").addEventListener("click", exportGbRoles);
     $("btn-dl-gbroles2").addEventListener("click", exportGbRoles);
     $("btn-dl-gbserver").addEventListener("click", exportGbServer);
     $("btn-copy-bat").addEventListener("click", function () {
       copyText($("bat-out").textContent, "Скрипт start-server.bat скопирован");
+    });
+
+    $("confirm-ok-btn").addEventListener("click", function () {
+      closeModal("modal-confirm");
+      if (typeof pendingConfirmAction === "function") {
+        var fn = pendingConfirmAction;
+        pendingConfirmAction = null;
+        fn();
+      }
     });
 
     document.querySelectorAll("[data-close]").forEach(function (el) {
@@ -2556,6 +4838,12 @@
       if (e.key === "Escape") {
         closeModal("modal-auth");
         closeModal("modal-connect");
+        closeModal("modal-confirm");
+        closeModal("modal-buy");
+        closeModal("modal-receipt");
+        closeModal("modal-my-receipts");
+        closeModal("modal-lightbox");
+        closeModal("modal-crop");
       }
     });
 
@@ -2575,6 +4863,20 @@
       });
     });
 
+    $("role-search").addEventListener("input", function () {
+      roleSearchQuery = $("role-search").value;
+      renderRoles();
+    });
+
+    document.querySelectorAll("[data-rview]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        document.querySelectorAll("[data-rview]").forEach(function (b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        roleViewMode = btn.getAttribute("data-rview");
+        renderRoles();
+      });
+    });
+
     document.querySelectorAll("[data-atab]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         document.querySelectorAll("[data-atab]").forEach(function (b) { b.classList.remove("active"); });
@@ -2585,8 +4887,54 @@
       });
     });
 
-    loadAllData();
-    setInterval(refreshStatus, 60000);
+    // Безопасная анимация появления блоков при прокрутке
+    function initRevealAnimations() {
+      var els = document.querySelectorAll(".reveal");
+      if (!("IntersectionObserver" in window)) {
+        els.forEach(function (el) { el.classList.add("visible"); });
+        return;
+      }
+      els.forEach(function (el) {
+        var rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.92) {
+          el.classList.add("visible");
+        } else {
+          el.classList.add("reveal-pending");
+        }
+      });
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.remove("reveal-pending");
+            entry.target.classList.add("visible");
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.05 });
+      els.forEach(function (el) {
+        if (el.classList.contains("reveal-pending")) io.observe(el);
+      });
+    }
+
+    // Запуск приложения
+    function bootApp() {
+      resizeSnow();
+      if (!snowAnimId) drawSnow();
+      initRevealAnimations();
+      renderWalletUI();
+      renderRoles();
+      renderNews();
+      renderGuestbook();
+      loadAllData();
+      setInterval(refreshStatus, 60000);
+      setInterval(updateDailyCountdown, 1000);
+    }
+
+    if (document.readyState === "complete") {
+      bootApp();
+    } else {
+      window.addEventListener("load", bootApp);
+    }
   </script>
 </body>
 </html>
