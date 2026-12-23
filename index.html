@@ -7983,7 +7983,15 @@
       var RTC_CONFIG = {
         iceServers: [
           { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }
-        ]
+          // Чтобы звонки работали за любым NAT / мобильным CGNAT / файрволом,
+          // раскомментируй и впиши данные своего TURN-сервера (coturn / Metered / Cloudflare TURN):
+          // ,{
+          //   urls: ["turn:YOUR_TURN_HOST:3478?transport=udp", "turn:YOUR_TURN_HOST:3478?transport=tcp"],
+          //   username: "YOUR_USERNAME",
+          //   credential: "YOUR_PASSWORD"
+          // }
+        ],
+        iceCandidatePoolSize: 4
       };
 
       var pState = {
@@ -8002,6 +8010,8 @@
         callStartMs: 0,
         billedLd: 0,
         ringTimeout: null,
+        iceTimeout: null,
+        disconnectTimer: null,
         toneTimer: null,
         audioCtx: null,
         pc: null,
@@ -8011,10 +8021,15 @@
         muted: false,
         activeCallId: null,
         activeRole: null, // "caller" | "callee"
-        activePhase: "idle", // "idle" | "outgoing" | "incoming" | "connected" | "radio" | "answering"
+        activePhase: "idle", // "idle" | "outgoing" | "incoming" | "connecting" | "connected" | "radio" | "answering"
         activePeerNum: "",
         activePeerLabel: "",
         pendingCandidates: [],
+        localIceQueue: [],
+        callDocReady: false,
+        settingRemoteDesc: false,
+        startingCall: false,
+        iceDiag: { local: 0, remote: 0, relay: 0, srflx: 0, ruleError: false },
         incomingOfferDoc: null,
         permDenied: false,
         editingLabel: false,
@@ -8254,6 +8269,15 @@
         return pState.audioCtx;
       }
 
+      async function ensureAudioCtxRunning() {
+        var ctx = getAudioCtx();
+        if (!ctx) return null;
+        if (ctx.state === "suspended") {
+          try { await ctx.resume(); } catch (e) {}
+        }
+        return ctx;
+      }
+
       function playToneBurst(freq1, freq2, durSec, gainVal, delaySec) {
         var ctx = getAudioCtx();
         if (!ctx) return;
@@ -8347,7 +8371,7 @@
       // Телефонная обработка голоса (PSTN 300–3200 Гц + лёгкое насыщение + компрессия)
       function buildPhoneFilteredStream(rawStream) {
         var ctx = getAudioCtx();
-        if (!ctx || typeof ctx.createMediaStreamDestination !== "function" || typeof ctx.createMediaStreamSource !== "function") {
+        if (!ctx || ctx.state !== "running" || typeof ctx.createMediaStreamDestination !== "function" || typeof ctx.createMediaStreamSource !== "function") {
           return { stream: rawStream, cleanup: null };
         }
         try {
@@ -8474,7 +8498,7 @@
         }
 
         banner.classList.remove("hidden");
-        banner.classList.toggle("ringing", phase === "incoming" || phase === "outgoing");
+        banner.classList.toggle("ringing", phase === "incoming" || phase === "outgoing" || phase === "connecting");
 
         var peerText = pState.activePeerNum || "???";
         var peerSub = pState.activePeerLabel || "Игрок";
@@ -8484,13 +8508,14 @@
         $("cb-peer").innerHTML = esc(peerText) + "<small>" + esc(peerSub) + "</small>";
 
         $("cb-in-btns").classList.toggle("hidden", phase !== "incoming");
-        $("cb-active-btns").classList.toggle("hidden", phase !== "connected");
+        $("cb-active-btns").classList.toggle("hidden", phase !== "connected" && phase !== "connecting");
         $("cb-out-btns").classList.toggle("hidden", phase !== "outgoing");
         if ($("cb-radio-box")) $("cb-radio-box").classList.toggle("hidden", phase !== "radio");
         if ($("cb-am-box")) $("cb-am-box").classList.toggle("hidden", phase !== "answering");
 
         if (phase === "incoming") $("cb-title").textContent = "Входящий звонок";
         else if (phase === "outgoing") $("cb-title").textContent = "Идут гудки...";
+        else if (phase === "connecting") $("cb-title").textContent = "Подключение...";
         else if (phase === "connected") $("cb-title").textContent = "В разговоре";
         else if (phase === "radio") $("cb-title").textContent = "В эфире";
         else if (phase === "answering") $("cb-title").textContent = "Автоответчик";
@@ -8532,6 +8557,8 @@
       function cleanupCallMedia() {
         stopTones();
         clearRingTimeout();
+        clearIceTimeout();
+        clearDisconnectTimer();
         stopCallTimer();
         stopCallBilling();
         stopRadioPlayback();
@@ -8541,7 +8568,13 @@
         if (pState.unsubRemoteIce) { pState.unsubRemoteIce(); pState.unsubRemoteIce = null; }
 
         if (pState.pc) {
-          try { pState.pc.onicecandidate = null; pState.pc.ontrack = null; pState.pc.onconnectionstatechange = null; pState.pc.close(); } catch (e) {}
+          try {
+            pState.pc.onicecandidate = null;
+            pState.pc.ontrack = null;
+            pState.pc.oniceconnectionstatechange = null;
+            pState.pc.onconnectionstatechange = null;
+            pState.pc.close();
+          } catch (e) {}
           pState.pc = null;
         }
         if (pState.micProcCleanup) {
@@ -8567,6 +8600,10 @@
         pState.activePeerNum = "";
         pState.activePeerLabel = "";
         pState.pendingCandidates = [];
+        pState.localIceQueue = [];
+        pState.callDocReady = false;
+        pState.settingRemoteDesc = false;
+        pState.iceDiag = { local: 0, remote: 0, relay: 0, srflx: 0, ruleError: false };
         pState.incomingOfferDoc = null;
         updatePhoneBanner();
       }
@@ -8595,20 +8632,132 @@
         });
       }
 
+      function clearIceTimeout() {
+        if (pState.iceTimeout) {
+          clearTimeout(pState.iceTimeout);
+          pState.iceTimeout = null;
+        }
+      }
+
+      function clearDisconnectTimer() {
+        if (pState.disconnectTimer) {
+          clearTimeout(pState.disconnectTimer);
+          pState.disconnectTimer = null;
+        }
+      }
+
+      function diagnoseIceFailure() {
+        var d = pState.iceDiag;
+        if (d.ruleError) {
+          return "Нет прав Firestore для offerCandidates/answerCandidates (обнови правила)";
+        }
+        if (d.remote === 0) {
+          return "Не пришли сетевые кандидаты собеседника (проверь правила Firestore / сеть)";
+        }
+        if (d.local === 0) {
+          return "Браузер не собрал ICE-кандидаты (проверь файрвол или VPN)";
+        }
+        if (d.relay === 0) {
+          return "NAT/файрвол заблокировал прямое соединение — нужен TURN-сервер в RTC_CONFIG";
+        }
+        return "Ошибка аудиосоединения (NAT/сеть)";
+      }
+
+      function startIceTimeout(callId) {
+        clearIceTimeout();
+        pState.iceTimeout = setTimeout(function () {
+          if (pState.activeCallId === callId && pState.activePhase === "connecting") {
+            var reason = diagnoseIceFailure();
+            toast(reason);
+            endActiveCall("ended", reason);
+          }
+        }, 20000);
+      }
+
+      function writeIceCandidate(callId, myIceCol, candJson) {
+        if (!db || !callId) return;
+        db.collection("gb27_calls").doc(callId).collection(myIceCol).add(candJson).catch(function (err) {
+          console.warn("[phone] add local ICE error:", err);
+          if (err && err.code === "permission-denied") {
+            pState.iceDiag.ruleError = true;
+          }
+        });
+      }
+
+      function flushLocalIceQueue(callId, myIceCol) {
+        var q = pState.localIceQueue;
+        pState.localIceQueue = [];
+        q.forEach(function (candJson) {
+          writeIceCandidate(callId, myIceCol, candJson);
+        });
+      }
+
+      function handleMediaConnected(callId) {
+        if (!pState.pc || pState.activeCallId !== callId) return;
+        clearDisconnectTimer();
+        clearIceTimeout();
+        stopTones();
+        clearRingTimeout();
+        if (pState.activePhase !== "connected") {
+          if (pState.activeRole === "caller") playConnectTone();
+          pState.activePhase = "connected";
+          setPhoneHint("В разговоре с " + pState.activePeerNum, "live");
+          startCallTimer();
+          startCallBilling();
+          updatePhoneBanner();
+        }
+      }
+
+      function handleMediaFailed(callId) {
+        if (!pState.pc || pState.activeCallId !== callId) return;
+        var reason = diagnoseIceFailure();
+        toast(reason);
+        endActiveCall("ended", reason);
+      }
+
       function createPeerConnection(callId, myIceCol, remoteIceCol) {
         var pc = new RTCPeerConnection(RTC_CONFIG);
         var remoteAudio = $("webrtc-remote-audio");
 
         pc.onicecandidate = function (ev) {
-          if (ev.candidate && db) {
-            db.collection("gb27_calls").doc(callId).collection(myIceCol).add(ev.candidate.toJSON()).catch(function () {});
+          if (!ev.candidate || !db) return;
+          pState.iceDiag.local++;
+          var cStr = ev.candidate.candidate || "";
+          if (ev.candidate.type === "relay" || /typ relay/.test(cStr)) pState.iceDiag.relay++;
+          else if (ev.candidate.type === "srflx" || /typ srflx/.test(cStr)) pState.iceDiag.srflx++;
+
+          var candJson = ev.candidate.toJSON();
+          if (!pState.callDocReady) {
+            pState.localIceQueue.push(candJson);
+          } else {
+            writeIceCandidate(callId, myIceCol, candJson);
           }
         };
 
         pc.ontrack = function (ev) {
-          if (remoteAudio && ev.streams && ev.streams[0]) {
-            remoteAudio.srcObject = ev.streams[0];
-            remoteAudio.play().catch(function () {});
+          if (!remoteAudio) return;
+          remoteAudio.srcObject = (ev.streams && ev.streams[0]) ? ev.streams[0] : new MediaStream([ev.track]);
+          remoteAudio.play().catch(function (err) {
+            console.warn("[phone] remoteAudio play blocked:", err);
+            toast("Нажми в любом месте страницы, чтобы включить звук собеседника");
+          });
+        };
+
+        pc.oniceconnectionstatechange = function () {
+          if (!pState.pc || pState.activeCallId !== callId) return;
+          var ist = pState.pc.iceConnectionState;
+          if (ist === "connected" || ist === "completed") {
+            handleMediaConnected(callId);
+          } else if (ist === "failed") {
+            handleMediaFailed(callId);
+          } else if (ist === "disconnected" && pState.activePhase === "connected") {
+            setPhoneHint("Связь просела, ждём восстановления...", "ring");
+            clearDisconnectTimer();
+            pState.disconnectTimer = setTimeout(function () {
+              if (pState.pc && pState.activeCallId === callId && pState.pc.iceConnectionState === "disconnected") {
+                handleMediaFailed(callId);
+              }
+            }, 6000);
           }
         };
 
@@ -8616,22 +8765,9 @@
           if (!pState.pc || pState.activeCallId !== callId) return;
           var st = pState.pc.connectionState;
           if (st === "connected") {
-            stopTones();
-            clearRingTimeout();
-            if (pState.activePhase !== "connected") {
-              pState.activePhase = "connected";
-              setPhoneHint("В разговоре с " + pState.activePeerNum, "live");
-              startCallTimer();
-              startCallBilling();
-              updatePhoneBanner();
-            }
+            handleMediaConnected(callId);
           } else if (st === "failed") {
-            toast("Не удалось установить аудиосоединение (NAT/сеть)");
-            endActiveCall("ended", "Ошибка соединения (NAT)");
-          } else if (st === "closed" || st === "disconnected") {
-            if (pState.activePhase === "connected") {
-              setPhoneHint("Связь прервалась", "err");
-            }
+            handleMediaFailed(callId);
           }
         };
 
@@ -8640,13 +8776,21 @@
             if (ch.type !== "added") return;
             var cand = ch.doc.data();
             if (!cand) return;
+            pState.iceDiag.remote++;
             if (pState.pc && pState.pc.remoteDescription) {
-              pState.pc.addIceCandidate(new RTCIceCandidate(cand)).catch(function () {});
+              pState.pc.addIceCandidate(new RTCIceCandidate(cand)).catch(function (err) {
+                console.warn("[phone] addIceCandidate error:", err);
+              });
             } else {
               pState.pendingCandidates.push(cand);
             }
           });
-        }, function () {});
+        }, function (err) {
+          console.warn("[phone] remoteIce snapshot error:", err);
+          if (err && err.code === "permission-denied") {
+            pState.iceDiag.ruleError = true;
+          }
+        });
 
         return pc;
       }
@@ -8713,7 +8857,7 @@
           setPhoneHint("Нельзя позвонить самому себе", "err");
           return;
         }
-        if (pState.activeCallId || pState.activePhase === "radio" || pState.activePhase === "answering") {
+        if (pState.startingCall || pState.activeCallId || pState.activePhase === "radio" || pState.activePhase === "answering") {
           toast("Сначала заверши текущий вызов");
           return;
         }
@@ -8740,15 +8884,19 @@
           return;
         }
 
+        pState.startingCall = true;
+        ensureAudioCtxRunning();
         var rawStream;
         try {
           rawStream = await acquireMic();
         } catch (err) {
+          pState.startingCall = false;
           setPhoneHint("Нет доступа к микрофону", "err");
           toast(err.message || "Разреши микрофон в браузере");
           return;
         }
 
+        await ensureAudioCtxRunning();
         var proc = buildPhoneFilteredStream(rawStream);
         pState.rawLocalStream = rawStream;
         pState.micProcCleanup = proc.cleanup;
@@ -8758,6 +8906,10 @@
         pState.activePeerNum = target.number;
         pState.activePeerLabel = target.label || ("Игрок " + target.number);
         pState.pendingCandidates = [];
+        pState.localIceQueue = [];
+        pState.callDocReady = false;
+        pState.settingRemoteDesc = false;
+        pState.iceDiag = { local: 0, remote: 0, relay: 0, srflx: 0, ruleError: false };
 
         var callRef = db.collection("gb27_calls").doc();
         pState.activeCallId = callRef.id;
@@ -8774,7 +8926,7 @@
           await callRef.set({
             callerUid: currentUser.uid,
             callerNum: pState.myPhone.number,
-            callerLabel: pState.myPhone.label || currentUser.email.split("@")[0],
+            callerLabel: pState.myPhone.label || getUserDisplayNick(currentUser),
             calleeUid: target.uid,
             calleeNum: target.number,
             calleeLabel: target.label || ("Игрок " + target.number),
@@ -8784,11 +8936,25 @@
             createdAt: firebase.firestore.FieldValue.serverTimestamp(),
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
           });
+          if (pState.activeCallId !== callRef.id) {
+            callRef.update({
+              status: "ended",
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }).catch(function () {});
+            pState.startingCall = false;
+            return;
+          }
+          pState.callDocReady = true;
+          flushLocalIceQueue(callRef.id, "offerCandidates");
         } catch (err) {
+          console.warn("[phone] startOutgoingCall error:", err);
           cleanupCallMedia();
           setPhoneHint("Ошибка запуска вызова", "err");
           toast("Ошибка Firestore: " + (err.message || err.code));
+          pState.startingCall = false;
           return;
+        } finally {
+          pState.startingCall = false;
         }
 
         pState.ringTimeout = setTimeout(function () {
@@ -8807,20 +8973,23 @@
           var data = snap.data();
           if (pState.activeCallId !== callRef.id) return;
 
-          if (data.answer && pState.pc && !pState.pc.currentRemoteDescription) {
+          if (data.answer && pState.pc && !pState.pc.currentRemoteDescription && !pState.settingRemoteDesc) {
+            pState.settingRemoteDesc = true;
             pState.pc.setRemoteDescription(new RTCSessionDescription(data.answer)).then(function () {
+              pState.settingRemoteDesc = false;
               flushPendingCandidates();
-            }).catch(function () {});
+            }).catch(function (err) {
+              pState.settingRemoteDesc = false;
+              console.warn("[phone] setRemoteDescription(answer) error:", err);
+            });
           }
 
           if (data.status === "accepted" && pState.activePhase === "outgoing") {
             stopTones();
             clearRingTimeout();
-            playConnectTone();
-            pState.activePhase = "connected";
-            setPhoneHint("В разговоре с " + pState.activePeerNum, "live");
-            startCallTimer();
-            startCallBilling();
+            pState.activePhase = "connecting";
+            setPhoneHint("Подключение аудио...", "ring");
+            startIceTimeout(callRef.id);
             updatePhoneBanner();
           } else if (data.status === "rejected") {
             cleanupCallMedia();
@@ -8835,35 +9004,55 @@
             playBusyTones();
             setPhoneHint("Разговор завершён", "");
           }
-        }, function () {});
+        }, function (err) {
+          console.warn("[phone] call snapshot error:", err);
+        });
       }
 
       async function acceptIncomingCall() {
         var callId = pState.activeCallId;
         var data = pState.incomingOfferDoc;
         if (!callId || !data || !data.offer || !db) return;
+        if (pState.activePhase !== "incoming") return;
+
+        stopTones();
+        clearRingTimeout();
+        pState.activePhase = "connecting";
+        setPhoneHint("Подключение аудио...", "ring");
+        updatePhoneBanner();
+        ensureAudioCtxRunning();
 
         var rawStream;
         try {
           rawStream = await acquireMic();
         } catch (err) {
-          toast(err.message || "Разреши микрофон в браузере");
-          endActiveCall("rejected", "Нет доступа к микрофону");
+          if (pState.activeCallId === callId) {
+            toast(err.message || "Разреши микрофон в браузере");
+            endActiveCall("rejected", "Нет доступа к микрофону");
+          }
           return;
         }
 
-        stopTones();
-        clearRingTimeout();
+        if (pState.activeCallId !== callId) {
+          rawStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+          return;
+        }
+
+        await ensureAudioCtxRunning();
         var proc = buildPhoneFilteredStream(rawStream);
         pState.rawLocalStream = rawStream;
         pState.micProcCleanup = proc.cleanup;
         pState.localStream = proc.stream;
         pState.pendingCandidates = [];
+        pState.localIceQueue = [];
+        pState.callDocReady = true;
+        pState.iceDiag = { local: 0, remote: 0, relay: 0, srflx: 0, ruleError: false };
         pState.pc = createPeerConnection(callId, "answerCandidates", "offerCandidates");
         pState.localStream.getTracks().forEach(function (t) { pState.pc.addTrack(t, pState.localStream); });
 
         try {
           await pState.pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+          if (!pState.pc || pState.activeCallId !== callId) return;
           flushPendingCandidates();
           var answer = await pState.pc.createAnswer();
           await pState.pc.setLocalDescription(answer);
@@ -8872,11 +9061,11 @@
             answer: { type: answer.type, sdp: answer.sdp },
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
           });
-          pState.activePhase = "connected";
-          setPhoneHint("В разговоре с " + pState.activePeerNum, "live");
-          startCallTimer();
-          updatePhoneBanner();
+          if (pState.activeCallId === callId && pState.activePhase === "connecting") {
+            startIceTimeout(callId);
+          }
         } catch (err) {
+          console.warn("[phone] acceptIncomingCall error:", err);
           endActiveCall("ended", "Ошибка ответа");
           toast("Не удалось ответить: " + (err.message || err.code));
         }
