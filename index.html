@@ -3141,6 +3141,7 @@
       text-align: center;
       margin-top: 4px;
       min-height: 15px;
+      word-break: break-word;
     }
     .pm-call-state.err { color: #fca5a5; }
     .pm-call-state.live { color: #6ee7b7; }
@@ -8032,7 +8033,7 @@
         callDocReady: false,
         settingRemoteDesc: false,
         startingCall: false,
-        iceDiag: { local: 0, remote: 0, relay: 0, srflx: 0, ruleError: false },
+        iceDiag: { local: 0, remote: 0, localSdp: 0, remoteSdp: 0, relay: 0, srflx: 0, writeAttempts: 0, wroteOk: 0, ruleError: false, writeErr: "", readErr: "" },
         incomingOfferDoc: null,
         permDenied: false,
         editingLabel: false,
@@ -8656,7 +8657,7 @@
         pState.localIceQueue = [];
         pState.callDocReady = false;
         pState.settingRemoteDesc = false;
-        pState.iceDiag = { local: 0, remote: 0, relay: 0, srflx: 0, ruleError: false };
+        pState.iceDiag = makeIceDiag();
         pState.incomingOfferDoc = null;
         updatePhoneBanner();
       }
@@ -8681,7 +8682,9 @@
         var list = pState.pendingCandidates;
         pState.pendingCandidates = [];
         list.forEach(function (c) {
-          pState.pc.addIceCandidate(new RTCIceCandidate(c)).catch(function () {});
+          pState.pc.addIceCandidate(new RTCIceCandidate(c)).catch(function (err) {
+            console.warn("[phone] addIceCandidate (pending) error:", err);
+          });
         });
       }
 
@@ -8752,21 +8755,123 @@
         }, 500);
       }
 
+      function makeIceDiag() {
+        return {
+          local: 0,
+          remote: 0,
+          localSdp: 0,
+          remoteSdp: 0,
+          relay: 0,
+          srflx: 0,
+          writeAttempts: 0,
+          wroteOk: 0,
+          ruleError: false,
+          writeErr: "",
+          readErr: ""
+        };
+      }
+
+      function countSdpCandidates(sdp) {
+        var res = { total: 0, srflx: 0, relay: 0 };
+        if (!sdp) return res;
+        var lines = String(sdp).split(/\r?\n/);
+        for (var i = 0; i < lines.length; i++) {
+          var l = lines[i];
+          if (l.indexOf("a=candidate:") === 0) {
+            res.total++;
+            if (l.indexOf(" typ srflx") !== -1) res.srflx++;
+            else if (l.indexOf(" typ relay") !== -1) res.relay++;
+          }
+        }
+        return res;
+      }
+
+      function sanitizeIceCandidate(cand) {
+        var raw = (cand && typeof cand.toJSON === "function") ? cand.toJSON() : (cand || {});
+        var candStr = (raw.candidate === undefined || raw.candidate === null) ? "" : String(raw.candidate);
+        var out = { candidate: candStr };
+        out.sdpMid = (raw.sdpMid === undefined || raw.sdpMid === null) ? null : String(raw.sdpMid).slice(0, 256);
+        if (typeof raw.sdpMLineIndex === "number" && isFinite(raw.sdpMLineIndex)) {
+          out.sdpMLineIndex = Math.max(0, Math.min(1024, Math.floor(raw.sdpMLineIndex)));
+        } else {
+          out.sdpMLineIndex = null;
+        }
+        out.usernameFragment = (raw.usernameFragment === undefined || raw.usernameFragment === null)
+          ? null
+          : String(raw.usernameFragment).slice(0, 256);
+        return out;
+      }
+
+      function waitForIceGathering(pc, maxMs) {
+        return new Promise(function (resolve) {
+          if (!pc || pc.iceGatheringState === "complete") {
+            resolve();
+            return;
+          }
+          var done = false;
+          var earlyTimer = null;
+          var maxTimer = null;
+          var finish = function () {
+            if (done) return;
+            done = true;
+            if (earlyTimer) clearTimeout(earlyTimer);
+            if (maxTimer) clearTimeout(maxTimer);
+            try { pc.removeEventListener("icegatheringstatechange", onState); } catch (e) {}
+            try { pc.removeEventListener("icecandidate", onCand); } catch (e) {}
+            resolve();
+          };
+          var onState = function () {
+            if (pc.iceGatheringState === "complete") finish();
+          };
+          var onCand = function (ev) {
+            if (!ev.candidate) {
+              finish();
+              return;
+            }
+            var cStr = ev.candidate.candidate || "";
+            if ((ev.candidate.type === "srflx" || ev.candidate.type === "relay" || /typ (srflx|relay)/.test(cStr)) && !earlyTimer) {
+              earlyTimer = setTimeout(finish, 300);
+            }
+          };
+          try {
+            pc.addEventListener("icegatheringstatechange", onState);
+            pc.addEventListener("icecandidate", onCand);
+          } catch (e) {
+            finish();
+            return;
+          }
+          maxTimer = setTimeout(finish, maxMs || 2000);
+        });
+      }
+
       function diagnoseIceFailure() {
         var d = pState.iceDiag;
+        var iceSt = pState.pc ? pState.pc.iceConnectionState : "none";
+        var gatherSt = pState.pc ? pState.pc.iceGatheringState : "none";
+        var totLocal = d.local + d.localSdp;
+        var totRemote = d.remote + d.remoteSdp;
+        var errTag = d.writeErr || d.readErr;
+        var summary = "L=" + d.local + "(sdp" + d.localSdp + ") R=" + d.remote + "(sdp" + d.remoteSdp +
+          ") w=" + d.wroteOk + "/" + d.writeAttempts + " srflx=" + d.srflx + " relay=" + d.relay +
+          " ice=" + iceSt + " g=" + gatherSt + (errTag ? (" err=" + errTag) : "");
+        console.warn("[phone] ICE failure diag:", summary, d);
+
         if (d.ruleError) {
-          return "Нет прав Firestore для offerCandidates/answerCandidates (обнови правила)";
+          return "Нет прав Firestore (" + (errTag || "permission-denied") + ") · " + summary;
         }
-        if (d.remote === 0) {
-          return "Не пришли сетевые кандидаты собеседника (проверь правила Firestore / сеть)";
+        if (totLocal === 0 && totRemote === 0) {
+          return "Оба браузера не собрали кандидаты (VPN/файрвол/WebRTC) · " + summary;
         }
-        if (d.local === 0) {
-          return "Браузер не собрал ICE-кандидаты (проверь файрвол или VPN)";
+        if (totLocal === 0) {
+          return "Этот браузер не собрал кандидаты (VPN/Brave Shields/файрвол) · " + summary;
+        }
+        if (totRemote === 0) {
+          return "Не пришли кандидаты собеседника (сеть/браузер собеседника или кэш) · " + summary;
         }
         if (d.relay === 0) {
-          return "NAT/файрвол заблокировал прямое соединение — нужен TURN-сервер в RTC_CONFIG";
+          return "NAT/файрвол режет прямое соединение — нужен TURN · " + summary;
         }
-        return "Ошибка аудиосоединения (NAT/сеть)";
+        return "Ошибка аудиосоединения (NAT/сеть) · " + summary;
       }
 
       function startIceTimeout(callId) {
@@ -8788,13 +8893,26 @@
       }
 
       function writeIceCandidate(callId, myIceCol, candJson) {
-        if (!db || !callId) return;
-        db.collection("gb27_calls").doc(callId).collection(myIceCol).add(candJson).catch(function (err) {
-          console.warn("[phone] add local ICE error:", err);
-          if (err && err.code === "permission-denied") {
-            pState.iceDiag.ruleError = true;
+        if (!db || !callId || !candJson || !candJson.candidate) return;
+        pState.iceDiag.writeAttempts++;
+        try {
+          db.collection("gb27_calls").doc(callId).collection(myIceCol).add(candJson).then(function () {
+            if (pState.activeCallId === callId) pState.iceDiag.wroteOk++;
+          }).catch(function (err) {
+            console.warn("[phone] add local ICE error (" + myIceCol + "):", err);
+            if (pState.activeCallId === callId) {
+              pState.iceDiag.writeErr = (err && (err.code || err.message)) ? String(err.code || err.message) : "write-err";
+              if (err && err.code === "permission-denied") {
+                pState.iceDiag.ruleError = true;
+              }
+            }
+          });
+        } catch (syncErr) {
+          console.warn("[phone] add local ICE sync error (" + myIceCol + "):", syncErr);
+          if (pState.activeCallId === callId) {
+            pState.iceDiag.writeErr = String((syncErr && (syncErr.code || syncErr.message)) || "sync-write-err");
           }
-        });
+        }
       }
 
       function flushLocalIceQueue(callId, myIceCol) {
@@ -8839,8 +8957,10 @@
           snap.docChanges().forEach(function (ch) {
             if (ch.type !== "added") return;
             var cand = ch.doc.data();
-            if (!cand) return;
+            if (!cand || !cand.candidate) return;
             pState.iceDiag.remote++;
+            if (/typ srflx/.test(cand.candidate)) pState.iceDiag.srflx++;
+            else if (/typ relay/.test(cand.candidate)) pState.iceDiag.relay++;
             if (pState.pc && pState.pc.remoteDescription) {
               pState.pc.addIceCandidate(new RTCIceCandidate(cand)).catch(function (err) {
                 console.warn("[phone] addIceCandidate error:", err);
@@ -8850,9 +8970,12 @@
             }
           });
         }, function (err) {
-          console.warn("[phone] remoteIce snapshot error:", err);
-          if (err && err.code === "permission-denied") {
-            pState.iceDiag.ruleError = true;
+          console.warn("[phone] remoteIce snapshot error (" + remoteIceCol + "):", err);
+          if (pState.activeCallId === callId) {
+            pState.iceDiag.readErr = (err && (err.code || err.message)) ? String(err.code || err.message) : "read-err";
+            if (err && err.code === "permission-denied") {
+              pState.iceDiag.ruleError = true;
+            }
           }
         });
       }
@@ -8863,12 +8986,12 @@
 
         pc.onicecandidate = function (ev) {
           if (!ev.candidate || !db) return;
+          var candJson = sanitizeIceCandidate(ev.candidate);
+          if (!candJson.candidate) return;
           pState.iceDiag.local++;
-          var cStr = ev.candidate.candidate || "";
-          if (ev.candidate.type === "relay" || /typ relay/.test(cStr)) pState.iceDiag.relay++;
-          else if (ev.candidate.type === "srflx" || /typ srflx/.test(cStr)) pState.iceDiag.srflx++;
+          if (ev.candidate.type === "relay" || /typ relay/.test(candJson.candidate)) pState.iceDiag.relay++;
+          else if (ev.candidate.type === "srflx" || /typ srflx/.test(candJson.candidate)) pState.iceDiag.srflx++;
 
-          var candJson = ev.candidate.toJSON();
           if (!pState.callDocReady) {
             pState.localIceQueue.push(candJson);
           } else {
@@ -9048,7 +9171,7 @@
         pState.localIceQueue = [];
         pState.callDocReady = false;
         pState.settingRemoteDesc = false;
-        pState.iceDiag = { local: 0, remote: 0, relay: 0, srflx: 0, ruleError: false };
+        pState.iceDiag = makeIceDiag();
 
         var callRef = db.collection("gb27_calls").doc();
         pState.activeCallId = callRef.id;
@@ -9070,6 +9193,19 @@
             pState.startingCall = false;
             return;
           }
+          await waitForIceGathering(pState.pc, 2000);
+          if (!pState.pc || pState.activeCallId !== callRef.id) {
+            pState.startingCall = false;
+            return;
+          }
+          var localOffer = (pState.pc.localDescription && pState.pc.localDescription.sdp && pState.pc.localDescription.sdp.length <= 65000)
+            ? pState.pc.localDescription
+            : offer;
+          var locOfferStats = countSdpCandidates(localOffer.sdp);
+          pState.iceDiag.localSdp = locOfferStats.total;
+          pState.iceDiag.srflx += locOfferStats.srflx;
+          pState.iceDiag.relay += locOfferStats.relay;
+
           await callRef.set({
             callerUid: currentUser.uid,
             callerNum: pState.myPhone.number,
@@ -9078,7 +9214,7 @@
             calleeNum: target.number,
             calleeLabel: target.label || ("Игрок " + target.number),
             status: "ringing",
-            offer: { type: offer.type, sdp: offer.sdp },
+            offer: { type: localOffer.type, sdp: localOffer.sdp },
             answer: null,
             createdAt: firebase.firestore.FieldValue.serverTimestamp(),
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -9108,6 +9244,10 @@
 
             if (data.answer && pState.pc && !pState.pc.currentRemoteDescription && !pState.settingRemoteDesc && pState.pc.signalingState === "have-local-offer") {
               pState.settingRemoteDesc = true;
+              var remAnsStats = countSdpCandidates(data.answer.sdp);
+              pState.iceDiag.remoteSdp = remAnsStats.total;
+              pState.iceDiag.srflx += remAnsStats.srflx;
+              pState.iceDiag.relay += remAnsStats.relay;
               pState.pc.setRemoteDescription(new RTCSessionDescription(data.answer)).then(function () {
                 pState.settingRemoteDesc = false;
                 flushPendingCandidates();
@@ -9201,7 +9341,7 @@
         pState.pendingCandidates = [];
         pState.localIceQueue = [];
         pState.callDocReady = true;
-        pState.iceDiag = { local: 0, remote: 0, relay: 0, srflx: 0, ruleError: false };
+        pState.iceDiag = makeIceDiag();
         pState.pc = createPeerConnection(callId, "answerCandidates", "offerCandidates");
         pState.localStream.getTracks().forEach(function (t) { pState.pc.addTrack(t, pState.localStream); });
 
@@ -9209,6 +9349,10 @@
           if (pState.pc.signalingState !== "stable") {
             console.warn("[phone] unexpected signalingState:", pState.pc.signalingState);
           }
+          var remOffStats = countSdpCandidates(data.offer.sdp);
+          pState.iceDiag.remoteSdp = remOffStats.total;
+          pState.iceDiag.srflx += remOffStats.srflx;
+          pState.iceDiag.relay += remOffStats.relay;
           await pState.pc.setRemoteDescription(new RTCSessionDescription(data.offer));
           if (!pState.pc || pState.activeCallId !== callId) return;
           flushPendingCandidates();
@@ -9216,9 +9360,19 @@
           if (!pState.pc || pState.activeCallId !== callId) return;
           await pState.pc.setLocalDescription(answer);
           if (!pState.pc || pState.activeCallId !== callId) return;
+          await waitForIceGathering(pState.pc, 2000);
+          if (!pState.pc || pState.activeCallId !== callId) return;
+          var localAnswer = (pState.pc.localDescription && pState.pc.localDescription.sdp && pState.pc.localDescription.sdp.length <= 65000)
+            ? pState.pc.localDescription
+            : answer;
+          var locAnsStats = countSdpCandidates(localAnswer.sdp);
+          pState.iceDiag.localSdp = locAnsStats.total;
+          pState.iceDiag.srflx += locAnsStats.srflx;
+          pState.iceDiag.relay += locAnsStats.relay;
+
           await db.collection("gb27_calls").doc(callId).update({
             status: "accepted",
-            answer: { type: answer.type, sdp: answer.sdp },
+            answer: { type: localAnswer.type, sdp: localAnswer.sdp },
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
           });
           if (pState.activeCallId === callId && pState.activePhase === "connecting") {
@@ -9271,7 +9425,9 @@
               cleanupCallMedia();
               setPhoneHint("Вызов завершён", "");
             }
-          }, function () {});
+          }, function (err) {
+            console.warn("[phone] incoming call snapshot error:", err);
+          });
 
           pState.ringTimeout = setTimeout(function () {
             if (pState.activeCallId === cid && pState.activePhase === "incoming") {
